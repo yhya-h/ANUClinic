@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useSubmit } from "@/hooks/useSubmit";
@@ -19,7 +19,7 @@ export default function Register() {
   const [done, setDone] = useState<{ devLink: string | null } | null>(null);
   const { errors, setErrors, loading, submit } = useSubmit();
 
-  async function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
 
     const problem = validateNewPassword(password, confirmPassword);

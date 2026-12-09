@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useAuth } from "@/features/auth/useAuth";
@@ -25,7 +25,7 @@ export default function Login() {
   const location = useLocation();
   const message = location.state?.message as string | undefined;
 
-  async function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
     setUnconfirmed(false);
     setResent(null);

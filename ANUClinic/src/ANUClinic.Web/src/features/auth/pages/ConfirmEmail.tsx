@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useSubmit } from "@/hooks/useSubmit";
@@ -36,7 +36,7 @@ export default function ConfirmEmail() {
 
   // Confirming on a button click (instead of on page load) means link scanners and
   // React StrictMode's double effects can't use up the token before the person does.
-  async function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
     await submit(async () => {
       await api("/auth/confirm-email", { method: "POST", body: { email, token } });
