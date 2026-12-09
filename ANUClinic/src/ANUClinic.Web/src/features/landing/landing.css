@@ -1,0 +1,154 @@
+.landing {
+  --page-bg: #f4f3ee;
+  --card-bg: #ffffff;
+  --text: #1a1a1a;
+  --muted: #3d3d3d;
+  --green: #4f7f63;
+  --green-hover: #426b53;
+  --stats-bg: #f1f2f1;
+  --badge-bg: #ececea;
+  --link: #2f5f7a;
+  --font-heading: "Plus Jakarta Sans", sans-serif;
+  --font-body: "DM Sans", sans-serif;
+
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: var(--page-bg);
+  background-image: url("/background.jpg");
+  background-size: cover;
+  background-position: center;
+  font-family: var(--font-body);
+  color: var(--text);
+}
+
+.landing-card {
+  width: 100%;
+  max-width: 640px;
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 40px 48px 48px;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.landing-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: var(--badge-bg);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.landing-title {
+  margin: 24px 0 12px;
+  font-family: var(--font-heading);
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.landing-subtitle {
+  margin: 0 0 28px;
+  font-size: 18px;
+  color: var(--muted);
+}
+
+.landing-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0 0 32px;
+  padding: 14px 24px;
+  background: var(--stats-bg);
+  border-radius: 8px;
+}
+
+.landing-stats dt {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.landing-stats dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.landing-button {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 280px;
+  padding: 14px 36px;
+  background: var(--green);
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.landing-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.landing-hint {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.landing-button:hover:not(:disabled) {
+  background: var(--green-hover);
+}
+
+.landing-footer {
+  margin: 48px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.landing-footer a,
+.landing-linkbtn {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.landing-linkbtn {
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .landing-card {
+    padding: 28px 20px 32px;
+  }
+  .landing-title {
+    font-size: 28px;
+  }
+  .landing-subtitle {
+    font-size: 16px;
+  }
+  .landing-stats {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .landing-button {
+    width: 100%;
+    min-width: 0;
+  }
+}

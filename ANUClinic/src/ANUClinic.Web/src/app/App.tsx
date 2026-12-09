@@ -1,0 +1,71 @@
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "@/features/auth/AuthProvider";
+import RequireAuth from "@/features/auth/RequireAuth";
+import { Roles, STAFF_ROLES } from "@/lib/roles";
+import AccountLayout from "@/layouts/AccountLayout";
+import AppLayout from "@/layouts/AppLayout";
+
+import Landing from "@/features/landing/Landing";
+import Login from "@/features/auth/pages/Login";
+import Register from "@/features/auth/pages/Register";
+import ConfirmEmail from "@/features/auth/pages/ConfirmEmail";
+import ForgotPassword from "@/features/auth/pages/ForgotPassword";
+import ResetPassword from "@/features/auth/pages/ResetPassword";
+import ChangePassword from "@/features/auth/pages/ChangePassword";
+
+import BookAppointment from "@/features/appointments/pages/BookAppointment";
+import MyAppointments from "@/features/appointments/pages/MyAppointments";
+import MyHistory from "@/features/records/pages/MyHistory";
+import PatientHistory from "@/features/records/pages/PatientHistory";
+import ManageSchedule from "@/features/schedule/pages/ManageSchedule";
+import DayAppointments from "@/features/schedule/pages/DayAppointments";
+import Users from "@/features/admin/pages/Users";
+import AllAppointments from "@/features/admin/pages/AllAppointments";
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route index element={<Landing />} />
+
+          {/* Public account pages */}
+          <Route element={<AccountLayout />}>
+            <Route path="login" element={<Login />} />
+            <Route path="register" element={<Register />} />
+            <Route path="confirm-email" element={<ConfirmEmail />} />
+            <Route path="forgot-password" element={<ForgotPassword />} />
+            <Route path="reset-password" element={<ResetPassword />} />
+            <Route element={<RequireAuth />}>
+              <Route path="change-password" element={<ChangePassword />} />
+            </Route>
+          </Route>
+
+          {/* Signed-in app, grouped by role */}
+          <Route element={<RequireAuth />}>
+            <Route element={<AppLayout />}>
+              <Route element={<RequireAuth roles={[Roles.Patient]} />}>
+                <Route path="patient/book" element={<BookAppointment />} />
+                <Route path="patient/appointments" element={<MyAppointments />} />
+                <Route path="patient/history" element={<MyHistory />} />
+              </Route>
+
+              <Route element={<RequireAuth roles={[Roles.Doctor]} />}>
+                <Route path="doctor/appointments" element={<DayAppointments />} />
+                <Route path="doctor/schedule" element={<ManageSchedule />} />
+                <Route path="doctor/patients/:patientId" element={<PatientHistory />} />
+              </Route>
+
+              <Route element={<RequireAuth roles={STAFF_ROLES} />}>
+                <Route path="admin/appointments" element={<AllAppointments />} />
+                <Route path="admin/users" element={<Users />} />
+              </Route>
+            </Route>
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}

@@ -1,0 +1,17 @@
+/* Minimal reset (replaces the parts of Bootstrap's reboot the pages relied on). */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  line-height: 1.5;
+}
+
+button,
+input {
+  margin: 0;
+  font: inherit;
+}
