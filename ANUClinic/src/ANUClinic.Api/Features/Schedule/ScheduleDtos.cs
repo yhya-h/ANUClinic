@@ -3,14 +3,12 @@ using System.ComponentModel.DataAnnotations;
 namespace ANUClinic.Api.Features.Schedule;
 
 // Mirrors src/ANUClinic.Web/src/features/schedule/types.ts
-// DayOfWeek is an int (0 = Sunday) on the wire.
-public record WorkingHoursDto(int Id, int DayOfWeek, string StartTime, string EndTime, int SlotMinutes);
+// Dates are "yyyy-MM-dd" and times "HH:mm" on the wire.
+public record AvailabilityDto(int Id, DateOnly Date, string StartTime, string EndTime, int SlotMinutes, int BookedCount);
 
-public class WorkingHoursRequest
+/// <summary>Hours and slot length shared by publishing and editing.</summary>
+public class AvailabilityHours
 {
-    [Range(0, 6)]
-    public int DayOfWeek { get; set; }
-
     [Required]
     public string StartTime { get; set; } = string.Empty; // "HH:mm"
 
@@ -20,3 +18,19 @@ public class WorkingHoursRequest
     [Range(5, 240)]
     public int SlotMinutes { get; set; } = 20;
 }
+
+/// <summary>Publish the same hours on several dates at once, e.g. Saturday to Thursday of one week.</summary>
+public class PublishAvailabilityRequest : AvailabilityHours
+{
+    [Required, MinLength(1, ErrorMessage = "Pick at least one day."), MaxLength(14)]
+    public List<DateOnly> Dates { get; set; } = [];
+}
+
+public class CopyWeekRequest
+{
+    /// <summary>First day (Saturday) of the week to fill. The week before it is copied.</summary>
+    [Required]
+    public DateOnly WeekStart { get; set; }
+}
+
+public record CopyWeekResult(int Created, int Skipped);

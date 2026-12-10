@@ -1,5 +1,6 @@
 using ANUClinic.Api.Domain;
 using ANUClinic.Api.Features.Auth.Requests;
+using ANUClinic.Api.Infrastructure.Clinic;
 using ANUClinic.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,15 @@ public static class ServiceCollectionExtensions
     {
         return services.AddDbContext<AppDbContext>(options =>
             options.UseSqlite(config.GetConnectionString("DefaultConnection")));
+    }
+
+    /// <summary>Clinic time rules (time zone, booking window, no-show delay) from the "Clinic" config section.</summary>
+    public static IServiceCollection AddClinicRules(this IServiceCollection services, IConfiguration config)
+    {
+        services.Configure<ClinicOptions>(config.GetSection(ClinicOptions.Section));
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<ClinicClock>();
+        return services;
     }
 
     public static IServiceCollection AddClinicIdentity(this IServiceCollection services)

@@ -84,7 +84,7 @@ namespace ANUClinic.Api.Migrations
                     Start = table.Column<DateTime>(type: "TEXT", nullable: false),
                     End = table.Column<DateTime>(type: "TEXT", nullable: false),
                     Status = table.Column<string>(type: "TEXT", maxLength: 20, nullable: false),
-                    Reason = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true),
+                    Reason = table.Column<string>(type: "TEXT", maxLength: 1000, nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
@@ -190,6 +190,29 @@ namespace ANUClinic.Api.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "AvailabilityBlocks",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    DoctorId = table.Column<string>(type: "TEXT", nullable: false),
+                    Date = table.Column<DateOnly>(type: "TEXT", nullable: false),
+                    StartTime = table.Column<TimeOnly>(type: "TEXT", nullable: false),
+                    EndTime = table.Column<TimeOnly>(type: "TEXT", nullable: false),
+                    SlotMinutes = table.Column<int>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_AvailabilityBlocks", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_AvailabilityBlocks_AspNetUsers_DoctorId",
+                        column: x => x.DoctorId,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "DoctorProfiles",
                 columns: table => new
                 {
@@ -209,23 +232,22 @@ namespace ANUClinic.Api.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "WorkingHours",
+                name: "StudentProfiles",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "INTEGER", nullable: false)
-                        .Annotation("Sqlite:Autoincrement", true),
-                    DoctorId = table.Column<string>(type: "TEXT", nullable: false),
-                    DayOfWeek = table.Column<int>(type: "INTEGER", nullable: false),
-                    StartTime = table.Column<TimeOnly>(type: "TEXT", nullable: false),
-                    EndTime = table.Column<TimeOnly>(type: "TEXT", nullable: false),
-                    SlotMinutes = table.Column<int>(type: "INTEGER", nullable: false)
+                    UserId = table.Column<string>(type: "TEXT", nullable: false),
+                    DateOfBirth = table.Column<DateOnly>(type: "TEXT", nullable: false),
+                    Allergies = table.Column<string>(type: "TEXT", maxLength: 1000, nullable: false),
+                    Medications = table.Column<string>(type: "TEXT", maxLength: 1000, nullable: false),
+                    ChronicConditions = table.Column<string>(type: "TEXT", maxLength: 1000, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_WorkingHours", x => x.Id);
+                    table.PrimaryKey("PK_StudentProfiles", x => x.UserId);
                     table.ForeignKey(
-                        name: "FK_WorkingHours_AspNetUsers_DoctorId",
-                        column: x => x.DoctorId,
+                        name: "FK_StudentProfiles_AspNetUsers_UserId",
+                        column: x => x.UserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
@@ -319,6 +341,16 @@ namespace ANUClinic.Api.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_AvailabilityBlocks_Date",
+                table: "AvailabilityBlocks",
+                column: "Date");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_AvailabilityBlocks_DoctorId_Date",
+                table: "AvailabilityBlocks",
+                columns: new[] { "DoctorId", "Date" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_MedicalEntries_AppointmentId",
                 table: "MedicalEntries",
                 column: "AppointmentId",
@@ -333,11 +365,6 @@ namespace ANUClinic.Api.Migrations
                 name: "IX_MedicalEntries_PatientId",
                 table: "MedicalEntries",
                 column: "PatientId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_WorkingHours_DoctorId_DayOfWeek",
-                table: "WorkingHours",
-                columns: new[] { "DoctorId", "DayOfWeek" });
         }
 
         /// <inheritdoc />
@@ -359,13 +386,16 @@ namespace ANUClinic.Api.Migrations
                 name: "AspNetUserTokens");
 
             migrationBuilder.DropTable(
+                name: "AvailabilityBlocks");
+
+            migrationBuilder.DropTable(
                 name: "DoctorProfiles");
 
             migrationBuilder.DropTable(
                 name: "MedicalEntries");
 
             migrationBuilder.DropTable(
-                name: "WorkingHours");
+                name: "StudentProfiles");
 
             migrationBuilder.DropTable(
                 name: "AspNetRoles");

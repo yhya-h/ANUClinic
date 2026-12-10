@@ -1,101 +1,68 @@
 import { useState } from "react";
-import { listDoctors, listSlots } from "@/features/appointments/api";
-import type { Slot } from "@/features/appointments/types";
-import { useFetch } from "@/hooks/useFetch";
-import { formatTime, todayISO } from "@/lib/dates";
-import ErrorAlert from "./ErrorAlert";
-
-export type SlotSelection = { doctorId: string; start: string } | null;
+import type { BookingSlots } from "@/features/appointments/types";
+import { addDays, formatDay, formatTime } from "@/lib/dates";
 
 type Props = {
-  selected: SlotSelection;
-  onSelect: (selection: SlotSelection) => void;
-  /** Lock the picker to one doctor (used when rescheduling). */
-  fixedDoctorId?: string;
-  /** Change this to re-fetch the slots, e.g. after a booking. */
-  refreshKey?: number;
+  data: BookingSlots;
+  /** The chosen start time, or null. */
+  selected: string | null;
+  onSelect: (start: string | null) => void;
+  /** Start time to leave out, e.g. the appointment being rescheduled. */
+  exclude?: string;
 };
 
-/** Doctor + date + free time slots. Used by patients, and by staff booking on behalf of a patient. */
-export default function SlotPicker({ selected, onSelect, fixedDoctorId, refreshKey = 0 }: Props) {
-  const doctors = useFetch(listDoctors, "doctors");
-  const [pickedDoctor, setPickedDoctor] = useState("");
-  const [date, setDate] = useState(todayISO());
+/** Day tabs for the bookable week, then the free times of the chosen day. No doctor choice: the server assigns one. */
+export default function SlotPicker({ data, selected, onSelect, exclude }: Props) {
+  const days = [];
+  for (let d = data.from; d <= data.to; d = addDays(d, 1)) {
+    const slots = (data.days.find((x) => x.date === d)?.slots ?? []).filter((s) => s.start !== exclude);
+    days.push({ date: d, slots });
+  }
 
-  const doctorId = fixedDoctorId ?? (pickedDoctor || doctors.data?.[0]?.id || "");
-  const slots = useFetch<Slot[]>(
-    () => (doctorId ? listSlots(doctorId, date) : Promise.resolve([])),
-    `${doctorId}|${date}|${refreshKey}`
-  );
+  const firstWithSlots = days.find((d) => d.slots.length > 0)?.date ?? null;
+  const [picked, setPicked] = useState<string | null>(null);
+  const activeDate = picked && days.some((d) => d.date === picked) ? picked : firstWithSlots;
+  const active = days.find((d) => d.date === activeDate);
 
-  let body;
-  if (!fixedDoctorId && doctors.loading) {
-    body = <p className="empty">Loading…</p>;
-  } else if (!doctorId) {
-    body = <p className="empty">No doctors are available yet.</p>;
-  } else if (slots.loading) {
-    body = <p className="empty">Loading…</p>;
-  } else if (!slots.data?.length) {
-    body = <p className="empty">No free times on this day. Try another date.</p>;
-  } else {
-    body = (
+  if (!firstWithSlots) {
+    return <p className="empty">No free times are left this week. New times appear when the doctors publish them.</p>;
+  }
+
+  return (
+    <div>
+      <div className="day-tabs" role="tablist" aria-label="Day">
+        {days.map((d) => (
+          <button
+            key={d.date}
+            type="button"
+            role="tab"
+            className="day-tab"
+            aria-selected={d.date === activeDate}
+            disabled={d.slots.length === 0}
+            onClick={() => {
+              setPicked(d.date);
+              onSelect(null);
+            }}
+          >
+            <span className="day-tab-name">{formatDay(d.date)}</span>
+            <span className="day-tab-count">{d.slots.length ? `${d.slots.length} free` : "No times"}</span>
+          </button>
+        ))}
+      </div>
+
       <div className="slots">
-        {slots.data.map((s) => (
+        {active?.slots.map((s) => (
           <button
             key={s.start}
             type="button"
             className="slot"
-            aria-pressed={selected?.doctorId === doctorId && selected.start === s.start}
-            onClick={() => onSelect({ doctorId, start: s.start })}
+            aria-pressed={selected === s.start}
+            onClick={() => onSelect(s.start)}
           >
             {formatTime(s.start)}
           </button>
         ))}
       </div>
-    );
-  }
-
-  return (
-    <div>
-      <div className="form-grid">
-        {!fixedDoctorId && (
-          <div className="field">
-            <label htmlFor="sp-doctor">Doctor</label>
-            <select
-              id="sp-doctor"
-              value={doctorId}
-              onChange={(e) => {
-                setPickedDoctor(e.target.value);
-                onSelect(null);
-              }}
-            >
-              {doctors.data?.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.fullName} · {d.specialty}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-        <div className="field">
-          <label htmlFor="sp-date">Date</label>
-          <input
-            id="sp-date"
-            type="date"
-            min={todayISO()}
-            value={date}
-            onChange={(e) => {
-              if (!e.target.value) return;
-              setDate(e.target.value);
-              onSelect(null);
-            }}
-          />
-        </div>
-      </div>
-
-      <ErrorAlert errors={[...doctors.error, ...slots.error]} />
-      <h3 className="section-title">Available times</h3>
-      {body}
     </div>
   );
 }

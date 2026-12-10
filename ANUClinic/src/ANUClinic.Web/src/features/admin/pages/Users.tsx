@@ -8,7 +8,7 @@ import { Roles, type Role } from "@/lib/roles";
 import { PASSWORD_HINT } from "@/lib/validation";
 import { createUser, deactivateUser, listUsers } from "../api";
 
-const ALL_ROLES: Role[] = [Roles.Patient, Roles.Doctor, Roles.Receptionist, Roles.Admin];
+const ALL_ROLES: Role[] = [Roles.Patient, Roles.Doctor, Roles.Admin];
 
 export default function Users() {
   const { user: me } = useAuth();

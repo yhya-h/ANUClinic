@@ -1,14 +1,13 @@
-import { useState, type SubmitEvent } from "react";
+import { useState } from "react";
 import ErrorAlert from "@/components/ErrorAlert";
 import PageHeader from "@/components/PageHeader";
-import SlotPicker, { type SlotSelection } from "@/components/SlotPicker";
 import StatusBadge from "@/components/StatusBadge";
-import { bookAppointment, cancelAppointment, listDoctors } from "@/features/appointments/api";
+import { cancelAppointment } from "@/features/appointments/api";
 import type { Appointment } from "@/features/appointments/types";
 import { useFetch } from "@/hooks/useFetch";
 import { useSubmit } from "@/hooks/useSubmit";
 import { formatDate, formatTime, isFuture } from "@/lib/dates";
-import { listAllAppointments, listPatients } from "../api";
+import { listAllAppointments, listDoctors } from "../api";
 
 export default function AllAppointments() {
   const [doctorFilter, setDoctorFilter] = useState("");
@@ -18,52 +17,14 @@ export default function AllAppointments() {
     () => listAllAppointments({ doctorId: doctorFilter, date: dateFilter }),
     `${doctorFilter}|${dateFilter}`
   );
-  const patientList = useFetch(listPatients, "patients");
-  const patients = patientList.data ?? [];
-
   const cancel = useSubmit();
-  const book = useSubmit();
-  const [patientId, setPatientId] = useState("");
-  const [selection, setSelection] = useState<SlotSelection>(null);
-  const [reason, setReason] = useState("");
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [booked, setBooked] = useState(false);
-  const chosenPatient = patientId || patients[0]?.id || "";
 
   async function handleCancel(a: Appointment) {
     if (!confirm(`Cancel ${a.patientName}'s appointment on ${formatDate(a.start)} at ${formatTime(a.start)}?`)) return;
     await cancel.submit(async () => {
       await cancelAppointment(a.id);
       list.reload();
-      setRefreshKey((k) => k + 1);
     });
-  }
-
-  async function handleBook(e: SubmitEvent) {
-    e.preventDefault();
-    if (!selection || !chosenPatient) return;
-    setBooked(false);
-    await book.submit(
-      async () => {
-        await bookAppointment({
-          doctorId: selection.doctorId,
-          start: selection.start,
-          reason: reason.trim() || undefined,
-          patientId: chosenPatient,
-        });
-        setBooked(true);
-        setSelection(null);
-        setReason("");
-        setRefreshKey((k) => k + 1);
-        list.reload();
-      },
-      (err) => {
-        if (err.status === 409) {
-          setSelection(null);
-          setRefreshKey((k) => k + 1);
-        }
-      }
-    );
   }
 
   return (
@@ -97,7 +58,7 @@ export default function AllAppointments() {
           )}
         </div>
 
-        <ErrorAlert errors={[...list.error, ...cancel.errors]} />
+        <ErrorAlert errors={[...doctors.error, ...list.error, ...cancel.errors]} />
         {list.loading && !list.data ? (
           <p className="empty">Loading…</p>
         ) : !list.data?.length ? (
@@ -108,8 +69,9 @@ export default function AllAppointments() {
               <thead>
                 <tr>
                   <th>When</th>
-                  <th>Patient</th>
+                  <th>Student</th>
                   <th>Doctor</th>
+                  <th>Situation</th>
                   <th>Status</th>
                   <th />
                 </tr>
@@ -123,13 +85,21 @@ export default function AllAppointments() {
                     </td>
                     <td>{a.patientName}</td>
                     <td>{a.doctorName}</td>
+                    <td className="cell-clip" title={a.reason}>
+                      {a.reason}
+                    </td>
                     <td>
                       <StatusBadge status={a.status} />
                     </td>
                     <td>
                       <div className="row-actions">
                         {a.status === "Booked" && isFuture(a.start) && (
-                          <button type="button" className="btn btn-danger btn-sm" disabled={cancel.loading} onClick={() => handleCancel(a)}>
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            disabled={cancel.loading}
+                            onClick={() => handleCancel(a)}
+                          >
                             Cancel
                           </button>
                         )}
@@ -142,46 +112,6 @@ export default function AllAppointments() {
           </div>
         )}
       </section>
-
-      <form className="panel" onSubmit={handleBook}>
-        <h2 className="panel-title">Book for a patient</h2>
-        <div className="field" style={{ maxWidth: 360, marginBottom: 20 }}>
-          <label htmlFor="b-patient">Patient</label>
-          <select id="b-patient" value={chosenPatient} onChange={(e) => setPatientId(e.target.value)}>
-            {patients.length === 0 && <option value="">No patients yet</option>}
-            {patients.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.fullName} ({p.email})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <SlotPicker selected={selection} onSelect={setSelection} refreshKey={refreshKey} />
-
-        {selection && (
-          <>
-            <div className="field" style={{ marginTop: 20 }}>
-              <label htmlFor="b-reason">Reason (optional)</label>
-              <input id="b-reason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
-            </div>
-            <ErrorAlert errors={book.errors} />
-            <div className="form-actions">
-              <span className="muted">
-                {formatDate(selection.start)} at {formatTime(selection.start)}
-              </span>
-              <button type="submit" className="btn" disabled={book.loading || !chosenPatient}>
-                {book.loading ? "Booking…" : "Book appointment"}
-              </button>
-            </div>
-          </>
-        )}
-        {booked && !selection && (
-          <div className="ac-alert ac-alert-ok" role="status">
-            Appointment booked.
-          </div>
-        )}
-      </form>
     </>
   );
 }

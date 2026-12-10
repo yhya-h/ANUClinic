@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ANUClinic.Api.Features.Admin;
 
-/// <summary>Account management. Admin only: receptionists use /api/admin/patients to pick a patient.</summary>
+/// <summary>Account management. Admin only. Students register themselves; doctors and admins are created here.</summary>
 [ApiController]
 [Route("api/admin/users")]
 [Authorize(Roles = Roles.Admin)]
@@ -38,7 +38,7 @@ public class UsersController(UserManager<ApplicationUser> userManager, AppDbCont
             FullName = model.FullName.Trim(),
             Email = model.Email,
             UserName = model.Email,
-            EmailConfirmed = true, // created by staff, no confirmation email round trip
+            EmailConfirmed = true, // created by an admin, no confirmation email round trip
         };
 
         var result = await userManager.CreateAsync(user, model.Password);

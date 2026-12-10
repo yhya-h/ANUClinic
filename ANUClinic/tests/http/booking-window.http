@@ -1,0 +1,31 @@
+# Checks the 18:00-00:00 booking window. Run it while the window is CLOSED, after clinic-flow.http
+# (it reuses the accounts that file created). For example, start the API with a window that is shut now:
+#   $env:Clinic__BookingOpensAt = "03:00"; $env:Clinic__BookingClosesAt = "03:01"
+#   dotnet run --project src/ANUClinic.Api --launch-profile https
+#   npx httpyac send tests/http/booking-window.http --all --insecure -o short
+
+@host = https://localhost:7028
+@password = Test12345
+
+### Student 2 signs in (their appointment was cancelled, so they can book again)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "salma@student.local", "password": "{{password}}", "rememberMe": false }
+
+?? status == 200
+
+### The window is reported closed, but the free times still show
+# @name slots
+GET {{host}}/api/appointments/slots
+
+?? status == 200
+?? body isOpen == false
+
+### NO: booking outside the window
+POST {{host}}/api/appointments
+Content-Type: application/json
+
+{ "start": "{{$datetime "YYYY-MM-DD" 1 d}}T09:40:00", "reason": "Trying to book outside the window." }
+
+?? status == 403

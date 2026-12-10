@@ -1,0 +1,443 @@
+# ANUClinic end-to-end API test: the whole booking flow, plus the rules that should say no.
+#
+# Run it with httpYac (VS Code extension "httpYac - Rest Client", or the CLI). The ?? lines are
+# assertions and the {{ }} references chain ids between requests; the "REST Client" extension
+# doesn't understand either, so use httpYac for this file.
+#
+# 1. Start from an empty database, with the booking window open all day:
+#      Remove-Item src\ANUClinic.Api\app.db* -ErrorAction SilentlyContinue
+#      $env:Clinic__BookingOpensAt = "00:00"; $env:Clinic__BookingClosesAt = "00:00"
+#      dotnet run --project src/ANUClinic.Api --launch-profile https
+# 2. In a second terminal, from the folder with ANUClinic.slnx:
+#      npx httpyac send tests/http/clinic-flow.http --all --insecure -o short
+#    Save every request and response to a file:
+#      npx httpyac send tests/http/clinic-flow.http --all --insecure -o exchange > tests/http/results/flow.txt
+#      npx httpyac send tests/http/clinic-flow.http --all --insecure --json > tests/http/results/flow.json
+#
+# Each step signs in as someone else; the cookie from the last sign-in is the one that's sent.
+
+@host = https://localhost:7028
+@password = Test12345
+@adminEmail = admin@anuclinic.local
+@adminPassword = Admin12345
+@doctorA = adham@anuclinic.local
+@doctorB = mona@anuclinic.local
+@student1 = omar@student.local
+@student2 = salma@student.local
+@student3 = youssef@student.local
+@tomorrow = {{$datetime "YYYY-MM-DD" 1 d}}
+
+#################### Admin: create the accounts ####################
+
+### Admin signs in
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{adminEmail}}", "password": "{{adminPassword}}", "rememberMe": false }
+
+?? status == 200
+
+### Clinic clock (check isBookingOpen is true for this run)
+# @name clinic
+GET {{host}}/api/clinic
+
+?? status == 200
+?? body isBookingOpen == true
+
+### Create doctor A
+POST {{host}}/api/admin/users
+Content-Type: application/json
+
+{ "fullName": "Dr. Adham Saleh", "email": "{{doctorA}}", "password": "{{password}}", "role": "Doctor", "specialty": "General practice" }
+
+?? status == 200
+
+### Create doctor B
+POST {{host}}/api/admin/users
+Content-Type: application/json
+
+{ "fullName": "Dr. Mona Fathy", "email": "{{doctorB}}", "password": "{{password}}", "role": "Doctor", "specialty": "General practice" }
+
+?? status == 200
+
+### Create student 1 (admin-created accounts skip email confirmation)
+POST {{host}}/api/admin/users
+Content-Type: application/json
+
+{ "fullName": "Omar Khaled", "email": "{{student1}}", "password": "{{password}}", "role": "Patient" }
+
+?? status == 200
+
+### Create student 2
+POST {{host}}/api/admin/users
+Content-Type: application/json
+
+{ "fullName": "Salma Hassan", "email": "{{student2}}", "password": "{{password}}", "role": "Patient" }
+
+?? status == 200
+
+### Create student 3
+POST {{host}}/api/admin/users
+Content-Type: application/json
+
+{ "fullName": "Youssef Ali", "email": "{{student3}}", "password": "{{password}}", "role": "Patient" }
+
+?? status == 200
+
+### NO: a doctor without a specialty
+POST {{host}}/api/admin/users
+Content-Type: application/json
+
+{ "fullName": "Dr. Nobody", "email": "nobody@anuclinic.local", "password": "{{password}}", "role": "Doctor" }
+
+?? status == 400
+
+#################### Doctors publish the same hours tomorrow ####################
+
+### Doctor A signs in
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{doctorA}}", "password": "{{password}}", "rememberMe": false }
+
+?? status == 200
+
+### Doctor A publishes tomorrow 09:00-10:00, 20 minutes (3 slots)
+# @name publishA
+POST {{host}}/api/schedule/availability
+Content-Type: application/json
+
+{ "dates": ["{{tomorrow}}"], "startTime": "09:00", "endTime": "10:00", "slotMinutes": 20 }
+
+?? status == 200
+
+### NO: overlapping hours on the same day
+POST {{host}}/api/schedule/availability
+Content-Type: application/json
+
+{ "dates": ["{{tomorrow}}"], "startTime": "09:30", "endTime": "11:00", "slotMinutes": 20 }
+
+?? status == 409
+
+### NO: a day that has passed
+POST {{host}}/api/schedule/availability
+Content-Type: application/json
+
+{ "dates": ["{{$datetime "YYYY-MM-DD" -1 d}}"], "startTime": "09:00", "endTime": "10:00", "slotMinutes": 20 }
+
+?? status == 400
+
+### NO: end before start
+POST {{host}}/api/schedule/availability
+Content-Type: application/json
+
+{ "dates": ["{{tomorrow}}"], "startTime": "12:00", "endTime": "11:00", "slotMinutes": 20 }
+
+?? status == 400
+
+### Doctor B signs in
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{doctorB}}", "password": "{{password}}", "rememberMe": false }
+
+?? status == 200
+
+### Doctor B publishes the same hours
+# @name publishB
+POST {{host}}/api/schedule/availability
+Content-Type: application/json
+
+{ "dates": ["{{tomorrow}}"], "startTime": "09:00", "endTime": "10:00", "slotMinutes": 20 }
+
+?? status == 200
+
+#################### Student 1 ####################
+
+### Student 1 signs in
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{student1}}", "password": "{{password}}", "rememberMe": false }
+
+?? status == 200
+
+### Free times: one entry per time even though two doctors have it
+# @name slots
+GET {{host}}/api/appointments/slots
+
+?? status == 200
+?? body isOpen == true
+
+### NO: booking before filling the health profile
+POST {{host}}/api/appointments
+Content-Type: application/json
+
+{ "start": "{{slots.days[0].slots[0].start}}", "reason": "Sore throat and fever since yesterday." }
+
+?? status == 400
+
+### Profile not filled yet (204, empty body)
+GET {{host}}/api/profile
+
+?? status == 204
+
+### Fill the health profile
+PUT {{host}}/api/profile
+Content-Type: application/json
+
+{ "dateOfBirth": "2005-04-20", "allergies": "Penicillin", "medications": "", "chronicConditions": "Mild asthma" }
+
+?? status == 200
+?? body allergies == Penicillin
+
+### NO: date of birth in the future
+PUT {{host}}/api/profile
+Content-Type: application/json
+
+{ "dateOfBirth": "2099-01-01", "allergies": "", "medications": "", "chronicConditions": "" }
+
+?? status == 400
+
+### NO: situation too short
+POST {{host}}/api/appointments
+Content-Type: application/json
+
+{ "start": "{{slots.days[0].slots[0].start}}", "reason": "sick" }
+
+?? status == 400
+
+### Book the first time (the server picks the doctor)
+# @name book1
+POST {{host}}/api/appointments
+Content-Type: application/json
+
+{ "start": "{{slots.days[0].slots[0].start}}", "reason": "Sore throat and fever since yesterday." }
+
+?? status == 200
+?? body status == Booked
+
+### NO: a second upcoming appointment
+POST {{host}}/api/appointments
+Content-Type: application/json
+
+{ "start": "{{slots.days[0].slots[1].start}}", "reason": "Another booking that should be refused." }
+
+?? status == 400
+
+### NO: students can't publish availability
+POST {{host}}/api/schedule/availability
+Content-Type: application/json
+
+{ "dates": ["{{tomorrow}}"], "startTime": "11:00", "endTime": "12:00", "slotMinutes": 20 }
+
+?? status == 403
+
+### NO: students can't list users
+GET {{host}}/api/admin/users
+
+?? status == 403
+
+#################### Student 2: same time, the other doctor ####################
+
+### Student 2 signs in
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{student2}}", "password": "{{password}}", "rememberMe": false }
+
+?? status == 200
+
+### Student 2 profile
+PUT {{host}}/api/profile
+Content-Type: application/json
+
+{ "dateOfBirth": "2004-09-02", "allergies": "", "medications": "", "chronicConditions": "" }
+
+?? status == 200
+
+### Same time as student 1, so it goes to the other doctor
+# @name book2
+POST {{host}}/api/appointments
+Content-Type: application/json
+
+{ "start": "{{slots.days[0].slots[0].start}}", "reason": "Twisted my ankle at football practice." }
+
+?? status == 200
+?? body doctorId != {{book1.doctorId}}
+
+#################### Student 3: both doctors taken at that time ####################
+
+### Student 3 signs in
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{student3}}", "password": "{{password}}", "rememberMe": false }
+
+?? status == 200
+
+### Student 3 profile
+PUT {{host}}/api/profile
+Content-Type: application/json
+
+{ "dateOfBirth": "2006-01-15", "allergies": "", "medications": "", "chronicConditions": "" }
+
+?? status == 200
+
+### NO: nobody is free at that time any more
+POST {{host}}/api/appointments
+Content-Type: application/json
+
+{ "start": "{{slots.days[0].slots[0].start}}", "reason": "Headache for three days now." }
+
+?? status == 409
+
+#################### Student 1 reschedules, which frees a doctor for student 3 ####################
+
+### Student 1 signs in again
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{student1}}", "password": "{{password}}", "rememberMe": false }
+
+?? status == 200
+
+### Move to the second time (the same doctor is kept when free)
+# @name moved1
+POST {{host}}/api/appointments/{{book1.id}}/reschedule
+Content-Type: application/json
+
+{ "newStart": "{{slots.days[0].slots[1].start}}" }
+
+?? status == 200
+?? body doctorId == {{book1.doctorId}}
+
+### My appointments
+GET {{host}}/api/appointments/mine
+
+?? status == 200
+
+### Student 3 signs in again
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{student3}}", "password": "{{password}}", "rememberMe": false }
+
+?? status == 200
+
+### Now the first time is free again
+# @name book3
+POST {{host}}/api/appointments
+Content-Type: application/json
+
+{ "start": "{{slots.days[0].slots[0].start}}", "reason": "Headache for three days now." }
+
+?? status == 200
+
+#################### Student 1's doctor runs the visit ####################
+
+### That doctor signs in (A or B, whoever the server picked)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{ book1.doctorName === 'Dr. Adham Saleh' ? doctorA : doctorB }}", "password": "{{password}}", "rememberMe": false }
+
+?? status == 200
+
+### Tomorrow's list
+GET {{host}}/api/schedule/appointments?date={{tomorrow}}
+
+?? status == 200
+
+### My published hours, with booked counts
+GET {{host}}/api/schedule/availability
+
+?? status == 200
+
+### Student 1's page: profile, appointments, history
+GET {{host}}/api/records/patients/{{book1.patientId}}
+
+?? status == 200
+?? body profile.allergies == Penicillin
+
+### Update the student's medications
+PUT {{host}}/api/records/patients/{{book1.patientId}}/profile
+Content-Type: application/json
+
+{ "allergies": "Penicillin", "medications": "Salbutamol inhaler as needed", "chronicConditions": "Mild asthma" }
+
+?? status == 200
+?? body medications == Salbutamol inhaler as needed
+
+### NO: no-show before start + 10 minutes
+POST {{host}}/api/schedule/appointments/{{book1.id}}/no-show
+
+?? status == 400
+
+### NO: recording a visit on a future day
+PUT {{host}}/api/records
+Content-Type: application/json
+
+{ "appointmentId": {{book1.id}}, "diagnosis": "Pharyngitis", "notes": "", "treatment": "" }
+
+?? status == 400
+
+### NO: removing hours that still have booked students
+DELETE {{host}}/api/schedule/availability/{{ book1.doctorName === 'Dr. Adham Saleh' ? publishA[0].id : publishB[0].id }}
+
+?? status == 409
+
+### NO: a doctor can't open a student who never booked with them
+GET {{host}}/api/records/patients/not-a-real-id
+
+?? status == 404
+
+#################### Admin view and cancel ####################
+
+### Admin signs in
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{adminEmail}}", "password": "{{adminPassword}}", "rememberMe": false }
+
+?? status == 200
+
+### All appointments from today on
+GET {{host}}/api/admin/appointments
+
+?? status == 200
+
+### Doctors (for the filter)
+GET {{host}}/api/admin/doctors
+
+?? status == 200
+
+### Admin cancels student 2's appointment
+POST {{host}}/api/appointments/{{book2.id}}/cancel
+
+?? status == 200
+
+### NO: cancelling it twice
+POST {{host}}/api/appointments/{{book2.id}}/cancel
+
+?? status == 400
+
+#################### Student 1 cancels ####################
+
+### Student 1 signs in
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{student1}}", "password": "{{password}}", "rememberMe": false }
+
+?? status == 200
+
+### Cancel
+POST {{host}}/api/appointments/{{book1.id}}/cancel
+
+?? status == 200
+
+### Sign out
+POST {{host}}/api/auth/logout
+
+?? status == 200

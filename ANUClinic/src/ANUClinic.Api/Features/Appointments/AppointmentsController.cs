@@ -1,23 +1,26 @@
 using ANUClinic.Api.Domain;
+using ANUClinic.Api.Infrastructure.Clinic;
 using ANUClinic.Api.Infrastructure.Extensions;
 using ANUClinic.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace ANUClinic.Api.Features.Appointments;
 
+/// <summary>
+/// Student booking. Rules enforced here:
+/// - booking, cancelling and rescheduling only inside the booking window (18:00-00:00 by default; admins are exempt from it when cancelling)
+/// - only days of the current clinic week (ClinicClock.BookableDates)
+/// - one upcoming appointment per student
+/// - the health profile must be filled before the first booking
+/// - students never pick a doctor; the server assigns whichever doctor is free at that time
+/// </summary>
 [ApiController]
 [Route("api/appointments")]
 [Authorize]
-public class AppointmentsController(
-    AppDbContext db,
-    SlotService slots,
-    UserManager<ApplicationUser> userManager) : ControllerBase
+public class AppointmentsController(AppDbContext db, SlotService slots, ClinicClock clock) : ControllerBase
 {
-    private bool IsStaff => User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Receptionist);
-
     /// <summary>The caller's own appointments, upcoming and past (FR6). Patients see theirs, doctors see theirs.</summary>
     [HttpGet("mine")]
     [Authorize(Roles = Roles.PatientOrDoctor)]
@@ -33,102 +36,116 @@ public class AppointmentsController(
         return Ok(rows.Select(AppointmentDto.From));
     }
 
-    /// <summary>Book a slot (FR4). Staff may pass PatientId to book on behalf of a patient (FR13).</summary>
-    [HttpPost]
-    [Authorize(Roles = Roles.PatientOrStaff)]
-    public async Task<IActionResult> Book(BookAppointmentRequest model)
+    /// <summary>Free times for the rest of the clinic week, merged across doctors (FR3). Shown even when the window is closed.</summary>
+    [HttpGet("slots")]
+    [Authorize(Roles = Roles.Patient)]
+    public async Task<IActionResult> Slots()
     {
-        var patientId = User.IsInRole(Roles.Patient) ? User.GetUserId() : model.PatientId;
-        if (string.IsNullOrWhiteSpace(patientId))
-            return Problem(detail: "PatientId is required when booking on behalf of a patient.", statusCode: 400);
-
-        var patient = await userManager.FindByIdAsync(patientId);
-        if (patient is null || !patient.IsActive || !await userManager.IsInRoleAsync(patient, Roles.Patient))
-            return Problem(detail: "Patient not found.", statusCode: 400);
-
-        var doctorActive = await db.DoctorProfiles.AnyAsync(d => d.UserId == model.DoctorId && d.User.IsActive);
-        if (!doctorActive) return Problem(detail: "Doctor not found.", statusCode: 400);
-
-        var slot = await slots.FindFreeSlotAsync(model.DoctorId, model.Start);
-        if (slot is null)
-            return Problem(detail: "That time slot is not available.", statusCode: 409);
-
-        if (await PatientBusyAsync(patientId, slot, ignoreId: null))
-            return Problem(detail: "You already have an appointment at that time.", statusCode: 409);
-
-        var appointment = new Appointment
-        {
-            DoctorId = model.DoctorId,
-            PatientId = patientId,
-            Start = slot.Start,
-            End = slot.End,
-            Reason = model.Reason?.Trim(),
-        };
-        db.Appointments.Add(appointment);
-
-        if (!await TrySaveAsync())
-            return Problem(detail: "That time slot was just taken. Please pick another.", statusCode: 409);
-
-        return Ok(await LoadDtoAsync(appointment.Id));
+        var (from, to) = clock.BookableDates;
+        var free = await slots.GetFreeDoctorSlotsAsync(from, to);
+        return Ok(new BookingSlotsDto(
+            clock.IsBookingOpen,
+            ClinicClock.FormatTime(clock.Options.BookingOpensAt),
+            ClinicClock.FormatTime(clock.Options.BookingClosesAt),
+            from,
+            to,
+            SlotService.MergeForStudents(free)));
     }
 
-    /// <summary>Cancel an upcoming appointment. Patients: their own. Staff: any (FR5, FR13).</summary>
+    /// <summary>Book a time (FR4). The doctor is assigned here.</summary>
+    [HttpPost]
+    [Authorize(Roles = Roles.Patient)]
+    public async Task<IActionResult> Book(BookAppointmentRequest model)
+    {
+        var me = User.GetUserId();
+        if (!clock.IsBookingOpen) return WindowClosed();
+
+        if (!await db.StudentProfiles.AnyAsync(p => p.UserId == me))
+            return Problem(detail: "Please complete your health profile before booking.", statusCode: 400);
+
+        var now = clock.Now;
+        if (await db.Appointments.AnyAsync(a => a.PatientId == me && a.Status == AppointmentStatus.Booked && a.Start > now))
+            return Problem(detail: "You already have an upcoming appointment. Reschedule or cancel it instead of booking another.", statusCode: 400);
+
+        if (!clock.IsBookable(DateOnly.FromDateTime(model.Start)))
+            return Problem(detail: "You can only book days in the current clinic week.", statusCode: 400);
+
+        var reason = model.Reason.Trim();
+        foreach (var slot in await slots.FindFreeAtAsync(model.Start))
+        {
+            var appointment = new Appointment
+            {
+                DoctorId = slot.DoctorId,
+                PatientId = me,
+                Start = slot.Start,
+                End = slot.End,
+                Reason = reason,
+            };
+            db.Appointments.Add(appointment);
+
+            if (await TrySaveAsync())
+                return Ok(await LoadDtoAsync(appointment.Id));
+
+            // Lost a race for this doctor's slot; try the next free doctor at the same time.
+            db.Entry(appointment).State = EntityState.Detached;
+        }
+
+        return Problem(detail: "That time was just taken. Please pick another.", statusCode: 409);
+    }
+
+    /// <summary>Cancel an upcoming appointment. Patients: their own, inside the window. Admins: any, any time (FR5, FR13).</summary>
     [HttpPost("{id:int}/cancel")]
-    [Authorize(Roles = Roles.PatientOrStaff)]
+    [Authorize(Roles = Roles.PatientOrAdmin)]
     public async Task<IActionResult> Cancel(int id)
     {
-        var appointment = await FindAccessibleAsync(id);
-        if (appointment is null) return NotFound();
+        var isAdmin = User.IsInRole(Roles.Admin);
+        var appointment = await db.Appointments.FirstOrDefaultAsync(a => a.Id == id);
+        if (appointment is null || (!isAdmin && appointment.PatientId != User.GetUserId())) return NotFound();
+
+        if (!isAdmin && !clock.IsBookingOpen) return WindowClosed();
         if (!IsUpcomingBooked(appointment))
             return Problem(detail: "Only upcoming booked appointments can be cancelled.", statusCode: 400);
 
-        appointment.Status = AppointmentStatus.Cancelled; // keep the row so history stays intact
+        appointment.Status = AppointmentStatus.Cancelled; // keep the row so history stays intact; the slot reopens
         await db.SaveChangesAsync();
         return Ok();
     }
 
-    /// <summary>Move an upcoming appointment to another free slot with the same doctor (FR5).</summary>
+    /// <summary>Move the student's upcoming appointment to another free time this week (FR5). The doctor may change.</summary>
     [HttpPost("{id:int}/reschedule")]
-    [Authorize(Roles = Roles.PatientOrStaff)]
+    [Authorize(Roles = Roles.Patient)]
     public async Task<IActionResult> Reschedule(int id, RescheduleRequest model)
     {
-        var appointment = await FindAccessibleAsync(id);
+        var appointment = await db.Appointments.FirstOrDefaultAsync(a => a.Id == id && a.PatientId == User.GetUserId());
         if (appointment is null) return NotFound();
+
+        if (!clock.IsBookingOpen) return WindowClosed();
         if (!IsUpcomingBooked(appointment))
             return Problem(detail: "Only upcoming booked appointments can be rescheduled.", statusCode: 400);
+        if (appointment.Start == model.NewStart)
+            return Problem(detail: "Pick a different time.", statusCode: 400);
+        if (!clock.IsBookable(DateOnly.FromDateTime(model.NewStart)))
+            return Problem(detail: "You can only book days in the current clinic week.", statusCode: 400);
 
-        var slot = await slots.FindFreeSlotAsync(appointment.DoctorId, model.NewStart);
-        if (slot is null)
-            return Problem(detail: "That time slot is not available.", statusCode: 409);
+        // Keep the same doctor when they are free at the new time.
+        foreach (var slot in await slots.FindFreeAtAsync(model.NewStart, preferDoctorId: appointment.DoctorId))
+        {
+            appointment.DoctorId = slot.DoctorId;
+            appointment.Start = slot.Start;
+            appointment.End = slot.End;
 
-        if (await PatientBusyAsync(appointment.PatientId, slot, ignoreId: id))
-            return Problem(detail: "You already have an appointment at that time.", statusCode: 409);
+            if (await TrySaveAsync())
+                return Ok(await LoadDtoAsync(id));
+        }
 
-        appointment.Start = slot.Start;
-        appointment.End = slot.End;
-
-        if (!await TrySaveAsync())
-            return Problem(detail: "That time slot was just taken. Please pick another.", statusCode: 409);
-
-        return Ok(await LoadDtoAsync(id));
+        return Problem(detail: "That time was just taken. Please pick another.", statusCode: 409);
     }
 
-    private static bool IsUpcomingBooked(Appointment a) =>
-        a.Status == AppointmentStatus.Booked && a.Start > DateTime.Now;
+    private bool IsUpcomingBooked(Appointment a) =>
+        a.Status == AppointmentStatus.Booked && a.Start > clock.Now;
 
-    /// <summary>The appointment if it exists and the caller may act on it (staff: any; patient: own). Otherwise null, so callers answer 404.</summary>
-    private async Task<Appointment?> FindAccessibleAsync(int id)
-    {
-        var appointment = await db.Appointments.FirstOrDefaultAsync(a => a.Id == id);
-        if (appointment is null) return null;
-        return IsStaff || appointment.PatientId == User.GetUserId() ? appointment : null;
-    }
-
-    private Task<bool> PatientBusyAsync(string patientId, SlotDto slot, int? ignoreId) =>
-        db.Appointments.AnyAsync(a => a.PatientId == patientId
-                                      && a.Status == AppointmentStatus.Booked
-                                      && a.Id != ignoreId
-                                      && a.Start < slot.End && slot.Start < a.End);
+    private ObjectResult WindowClosed() =>
+        Problem(detail: $"Appointments can only be booked, changed or cancelled between {clock.WindowText}.", statusCode: 403);
 
     /// <summary>Saves, turning the unique (DoctorId, Start) index violation (a lost race) into false.</summary>
     private async Task<bool> TrySaveAsync()

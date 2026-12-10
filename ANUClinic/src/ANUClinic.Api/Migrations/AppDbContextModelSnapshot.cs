@@ -110,7 +110,8 @@ namespace ANUClinic.Api.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Reason")
-                        .HasMaxLength(500)
+                        .IsRequired()
+                        .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("Start")
@@ -130,6 +131,37 @@ namespace ANUClinic.Api.Migrations
                     b.HasIndex("PatientId", "Start");
 
                     b.ToTable("Appointments");
+                });
+
+            modelBuilder.Entity("ANUClinic.Api.Domain.AvailabilityBlock", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DoctorId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SlotMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Date");
+
+                    b.HasIndex("DoctorId", "Date");
+
+                    b.ToTable("AvailabilityBlocks");
                 });
 
             modelBuilder.Entity("ANUClinic.Api.Domain.DoctorProfile", b =>
@@ -201,33 +233,35 @@ namespace ANUClinic.Api.Migrations
                     b.ToTable("MedicalEntries");
                 });
 
-            modelBuilder.Entity("ANUClinic.Api.Domain.WorkingHours", b =>
+            modelBuilder.Entity("ANUClinic.Api.Domain.StudentProfile", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
 
-                    b.Property<int>("DayOfWeek")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("DoctorId")
+                    b.Property<string>("Allergies")
                         .IsRequired()
+                        .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
-                    b.Property<TimeOnly>("EndTime")
+                    b.Property<string>("ChronicConditions")
+                        .IsRequired()
+                        .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("SlotMinutes")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<TimeOnly>("StartTime")
+                    b.Property<DateOnly>("DateOfBirth")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("Id");
+                    b.Property<string>("Medications")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
 
-                    b.HasIndex("DoctorId", "DayOfWeek");
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
 
-                    b.ToTable("WorkingHours");
+                    b.HasKey("UserId");
+
+                    b.ToTable("StudentProfiles");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -377,6 +411,17 @@ namespace ANUClinic.Api.Migrations
                     b.Navigation("Patient");
                 });
 
+            modelBuilder.Entity("ANUClinic.Api.Domain.AvailabilityBlock", b =>
+                {
+                    b.HasOne("ANUClinic.Api.Domain.ApplicationUser", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Doctor");
+                });
+
             modelBuilder.Entity("ANUClinic.Api.Domain.DoctorProfile", b =>
                 {
                     b.HasOne("ANUClinic.Api.Domain.ApplicationUser", "User")
@@ -415,15 +460,15 @@ namespace ANUClinic.Api.Migrations
                     b.Navigation("Patient");
                 });
 
-            modelBuilder.Entity("ANUClinic.Api.Domain.WorkingHours", b =>
+            modelBuilder.Entity("ANUClinic.Api.Domain.StudentProfile", b =>
                 {
-                    b.HasOne("ANUClinic.Api.Domain.ApplicationUser", "Doctor")
-                        .WithMany()
-                        .HasForeignKey("DoctorId")
+                    b.HasOne("ANUClinic.Api.Domain.ApplicationUser", "User")
+                        .WithOne()
+                        .HasForeignKey("ANUClinic.Api.Domain.StudentProfile", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Doctor");
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

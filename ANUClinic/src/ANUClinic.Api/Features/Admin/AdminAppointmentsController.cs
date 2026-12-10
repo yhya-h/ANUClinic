@@ -1,5 +1,6 @@
 using ANUClinic.Api.Domain;
 using ANUClinic.Api.Features.Appointments;
+using ANUClinic.Api.Infrastructure.Clinic;
 using ANUClinic.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,11 +8,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ANUClinic.Api.Features.Admin;
 
-/// <summary>Clinic-wide view of appointments for staff (FR13). Booking and cancelling on behalf of patients reuse /api/appointments.</summary>
+/// <summary>Clinic-wide view of appointments for the admin (FR13). Cancelling reuses POST /api/appointments/{id}/cancel.</summary>
 [ApiController]
 [Route("api/admin/appointments")]
-[Authorize(Roles = Roles.Staff)]
-public class AdminAppointmentsController(AppDbContext db) : ControllerBase
+[Authorize(Roles = Roles.Admin)]
+public class AdminAppointmentsController(AppDbContext db, ClinicClock clock) : ControllerBase
 {
     /// <summary>With a date: that day. Without: everything from today onward. Optionally for one doctor.</summary>
     [HttpGet]
@@ -29,7 +30,7 @@ public class AdminAppointmentsController(AppDbContext db) : ControllerBase
         }
         else
         {
-            var today = DateTime.Today;
+            var today = clock.Today.ToDateTime(TimeOnly.MinValue);
             query = query.Where(a => a.Start >= today);
         }
 

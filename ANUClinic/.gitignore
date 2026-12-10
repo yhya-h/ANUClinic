@@ -19,3 +19,7 @@ npm-debug.log*
 .vscode/*
 !.vscode/extensions.json
 .DS_Store
+
+# httpYac test output
+tests/http/results/*
+!tests/http/results/.gitkeep

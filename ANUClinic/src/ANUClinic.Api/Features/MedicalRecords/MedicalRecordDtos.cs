@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using ANUClinic.Api.Domain;
+using ANUClinic.Api.Features.Appointments;
+using ANUClinic.Api.Features.Profile;
 
 namespace ANUClinic.Api.Features.MedicalRecords;
 
@@ -21,7 +23,15 @@ public record MedicalEntryDto(
         e.Appointment.Start, e.Diagnosis, e.Notes, e.Treatment);
 }
 
-public record PatientHistoryDto(string PatientName, IEnumerable<MedicalEntryDto> Entries);
+/// <summary>Everything the doctor's patient page shows: who, their health profile, their visits and their records.</summary>
+public record PatientChartDto(
+    string PatientId,
+    string PatientName,
+    string Email,
+    StudentProfileDto? Profile,
+    IEnumerable<AppointmentDto> Appointments,
+    IEnumerable<MedicalEntryDto> Entries,
+    int NoShowAfterMinutes);
 
 public class MedicalEntryRequest
 {
@@ -34,6 +44,7 @@ public class MedicalEntryRequest
     [StringLength(4000)]
     public string Notes { get; set; } = string.Empty;
 
+    /// <summary>Treatment and prescription.</summary>
     [StringLength(2000)]
     public string Treatment { get; set; } = string.Empty;
 }

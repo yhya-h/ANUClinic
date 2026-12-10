@@ -7,7 +7,8 @@ namespace ANUClinic.Api.Infrastructure.Persistence;
 public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<DoctorProfile> DoctorProfiles => Set<DoctorProfile>();
-    public DbSet<WorkingHours> WorkingHours => Set<WorkingHours>();
+    public DbSet<StudentProfile> StudentProfiles => Set<StudentProfile>();
+    public DbSet<AvailabilityBlock> AvailabilityBlocks => Set<AvailabilityBlock>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<MedicalEntry> MedicalEntries => Set<MedicalEntry>();
 

@@ -9,7 +9,7 @@ export type ManagedUser = {
   isActive: boolean;
 };
 
-export type PatientOption = { id: string; fullName: string; email: string };
+export type DoctorSummary = { id: string; fullName: string; specialty: string };
 
 export type CreateUserInput = {
   fullName: string;

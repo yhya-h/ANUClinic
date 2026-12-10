@@ -4,9 +4,18 @@ using ANUClinic.Api.Domain;
 namespace ANUClinic.Api.Features.Appointments;
 
 // Mirrors src/ANUClinic.Web/src/features/appointments/types.ts
-public record DoctorSummaryDto(string Id, string FullName, string Specialty);
-
 public record SlotDto(DateTime Start, DateTime End);
+
+public record SlotDayDto(DateOnly Date, IReadOnlyList<SlotDto> Slots);
+
+/// <summary>What the booking page needs: the free times, plus whether students may act right now.</summary>
+public record BookingSlotsDto(
+    bool IsOpen,
+    string OpensAt,
+    string ClosesAt,
+    DateOnly From,
+    DateOnly To,
+    IReadOnlyList<SlotDayDto> Days);
 
 public record AppointmentDto(
     int Id,
@@ -17,7 +26,7 @@ public record AppointmentDto(
     DateTime Start,
     DateTime End,
     AppointmentStatus Status,
-    string? Reason)
+    string Reason)
 {
     /// <summary>The appointment must have Doctor and Patient loaded (Include).</summary>
     public static AppointmentDto From(Appointment a) => new(
@@ -27,17 +36,15 @@ public record AppointmentDto(
 
 public class BookAppointmentRequest
 {
-    [Required]
-    public string DoctorId { get; set; } = string.Empty;
-
+    /// <summary>A start time from GET /api/appointments/slots. The server picks the doctor.</summary>
     [Required]
     public DateTime Start { get; set; }
 
-    [StringLength(500)]
-    public string? Reason { get; set; }
-
-    /// <summary>Staff only: book on behalf of this patient. Ignored (the caller is the patient) for patients.</summary>
-    public string? PatientId { get; set; }
+    /// <summary>"Describe your situation". Required so the doctor can prepare.</summary>
+    [Required(ErrorMessage = "Please describe your situation.")]
+    [StringLength(1000, MinimumLength = 10, ErrorMessage = "Please describe your situation in 10 to 1000 characters.")]
+    [Display(Name = "Situation")]
+    public string Reason { get; set; } = string.Empty;
 }
 
 public class RescheduleRequest

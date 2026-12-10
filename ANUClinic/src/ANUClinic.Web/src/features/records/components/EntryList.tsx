@@ -20,7 +20,7 @@ export default function EntryList({ entries }: { entries: MedicalEntry[] }) {
             <dd>{e.diagnosis || "—"}</dd>
             <dt>Notes</dt>
             <dd>{e.notes || "—"}</dd>
-            <dt>Treatment</dt>
+            <dt>Prescription</dt>
             <dd>{e.treatment || "—"}</dd>
           </dl>
         </article>

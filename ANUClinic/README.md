@@ -1,6 +1,6 @@
 # ANU Clinic
 
-Web app for booking clinic appointments and keeping visit history. Patients book slots, doctors publish working hours and record visits, receptionists/admins manage users and schedules. Requirements are in the project's SRS (modules: authentication, booking, schedule management, medical records, admin).
+Web app for the college clinic. Students describe their situation and book a time this week, doctors publish their hours per date and record visits, and an admin manages accounts. Requirements are in the project's SRS (modules: authentication, booking, schedule management, medical records, admin).
 
 ## Layout
 
@@ -54,33 +54,29 @@ Commit the `Migrations/` folder. After changing entities, delete `app.db` (nothi
 
 ### Accounts
 
-Public registration creates **patients** only. In Development a first admin is seeded from `appsettings.Development.json` (`admin@anuclinic.local` / `Admin12345`). Doctors and receptionists are meant to be created by an admin through `/api/admin/users`.
+Public registration creates **patients** (students); any email can register. In Development a first admin is seeded from `appsettings.Development.json` (`admin@anuclinic.local` / `Admin12345`). Doctors (and other admins) are created by an admin on the Users page. Roles: Patient, Doctor, Admin.
 
 Emails (confirm, reset) are only logged, and in Development the API echoes the links back so the client can show them.
 
-## Status
+## How booking works
 
-| Module | API | Client |
-| --- | --- | --- |
-| Authentication + roles | done | done |
-| Appointment booking (slots, book, cancel, reschedule) | done | done (patients and staff) |
-| Doctor schedule (working hours, day view) | done | done |
-| Medical records | done | done (doctor writes, patient reads) |
-| Admin / receptionist (users, clinic appointments) | done | done |
-
-Not built (out of scope in the SRS): reminders, telemedicine, analytics, integrations.
+1. A doctor opens **Availability**, ticks days of a week (Saturday to Thursday by default), sets hours and the appointment length, and publishes. Each date is stored as an `AvailabilityBlock`; nothing published means nothing bookable. "Copy last week" repeats the previous week.
+2. A student fills in their **health profile** once (date of birth, allergies, medications, chronic conditions), then books: they describe their situation (required) and pick a time. They never pick a doctor; the server assigns whichever doctor is free at that time.
+3. On the day, the doctor opens the student from **Appointments**: situation, profile (editable), the record and prescription form, history, and a **No-show** button.
 
 ### Rules the API enforces
 
-- Slots are computed from weekly working-hours blocks, never stored. Past slots and taken slots are hidden.
-- A unique database index stops two active bookings for the same doctor and start time; a lost race returns 409.
-- A patient cannot hold two overlapping appointments.
-- Cancelling keeps the row (status `Cancelled`), so history stays intact.
-- A doctor can record a visit on or after its day, which marks it `Completed`.
-- A doctor can read the history of patients who have a non-cancelled appointment with them.
-- Only an admin can list, create or deactivate users (receptionists get a patients-only list for booking); nobody can deactivate themselves.
+- Booking, cancelling and rescheduling are only allowed between `Clinic:BookingOpensAt` and `Clinic:BookingClosesAt` (18:00 to 00:00 Cairo time). Set both to the same value to keep booking open all day while testing.
+- Students can book days of the current clinic week (weeks start on Saturday). On Friday, the coming week opens.
+- One upcoming appointment per student. The health profile must exist before the first booking.
+- Slots are computed from published blocks, never stored. Past and taken times are hidden.
+- A unique database index stops two active bookings for the same doctor and start time; a lost race tries the other doctor, then returns 409.
+- Appointments are never moved automatically. A doctor can't delete or shrink hours that still have booked students in them; the student reschedules or an admin cancels.
+- A doctor can mark a no-show `Clinic:NoShowAfterMinutes` (10) minutes after the start. Saving a record afterwards marks the visit completed instead.
+- A doctor can open the page of any student who has a non-cancelled appointment with them, and can update that student's allergies, medications and chronic conditions.
+- Cancelling keeps the row (status `Cancelled`) and frees the time. Admins can cancel any upcoming appointment at any time.
 
-Times are clinic wall-clock time (no time zone). The server's local time is the clinic's time.
+Times are clinic wall-clock time in `Clinic:TimeZone` (`Africa/Cairo`), whatever the server's own time zone is.
 
 ## Client commands
 

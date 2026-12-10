@@ -6,4 +6,6 @@ public enum AppointmentStatus
     Booked,
     Cancelled,
     Completed,
+    /// <summary>The student did not come. Set by the doctor, at the earliest Clinic:NoShowAfterMinutes after the start.</summary>
+    NoShow,
 }

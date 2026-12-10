@@ -1,49 +1,62 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import BookingWindowNotice from "@/components/BookingWindowNotice";
 import ErrorAlert from "@/components/ErrorAlert";
 import PageHeader from "@/components/PageHeader";
-import SlotPicker, { type SlotSelection } from "@/components/SlotPicker";
+import SlotPicker from "@/components/SlotPicker";
 import StatusBadge from "@/components/StatusBadge";
+import { useClinic } from "@/features/clinic/useClinic";
 import { useFetch } from "@/hooks/useFetch";
 import { useSubmit } from "@/hooks/useSubmit";
-import { formatDate, formatTime, isFuture } from "@/lib/dates";
-import { cancelAppointment, myAppointments, rescheduleAppointment } from "../api";
-import type { Appointment } from "../types";
+import { formatDate, formatTime } from "@/lib/dates";
+import { cancelAppointment, findUpcoming, listSlots, myAppointments, rescheduleAppointment } from "../api";
 
 export default function MyAppointments() {
+  const clinic = useClinic();
   const list = useFetch(myAppointments, "mine");
   const { errors, loading, submit } = useSubmit();
   const location = useLocation();
-  const message = location.state?.message as string | undefined;
+  const [message, setMessage] = useState(location.state?.message as string | undefined);
 
-  const [rescheduling, setRescheduling] = useState<Appointment | null>(null);
-  const [selection, setSelection] = useState<SlotSelection>(null);
+  const [rescheduling, setRescheduling] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const slots = useFetch(
+    () => (rescheduling ? listSlots() : Promise.resolve(null)),
+    `${rescheduling}|${refreshKey}`
+  );
 
   const all = list.data ?? [];
-  const upcoming = all.filter((a) => a.status === "Booked" && isFuture(a.start));
-  const past = all.filter((a) => !upcoming.includes(a)).reverse();
+  const upcoming = findUpcoming(all, clinic.now());
+  const past = all.filter((a) => a !== upcoming).reverse();
+  const isOpen = clinic.isBookingOpen;
 
-  async function handleCancel(a: Appointment) {
-    if (!confirm(`Cancel your appointment with ${a.doctorName} on ${formatDate(a.start)}?`)) return;
+  async function handleCancel() {
+    if (!upcoming) return;
+    if (!confirm(`Cancel your appointment on ${formatDate(upcoming.start)} at ${formatTime(upcoming.start)}?`)) return;
+    setMessage(undefined);
     await submit(async () => {
-      await cancelAppointment(a.id);
+      await cancelAppointment(upcoming.id);
+      setRescheduling(false);
+      setMessage("Your appointment is cancelled. The time is free for someone else.");
       list.reload();
     });
   }
 
   async function handleReschedule() {
-    if (!rescheduling || !selection) return;
+    if (!upcoming || !selected) return;
+    setMessage(undefined);
     await submit(
       async () => {
-        await rescheduleAppointment(rescheduling.id, selection.start);
-        setRescheduling(null);
-        setSelection(null);
+        const a = await rescheduleAppointment(upcoming.id, selected);
+        setRescheduling(false);
+        setSelected(null);
+        setMessage(`Moved to ${formatDate(a.start)} at ${formatTime(a.start)} with ${a.doctorName}.`);
         list.reload();
       },
       (err) => {
         if (err.status === 409) {
-          setSelection(null);
+          setSelected(null);
           setRefreshKey((k) => k + 1);
         }
       }
@@ -53,9 +66,11 @@ export default function MyAppointments() {
   return (
     <>
       <PageHeader title="My appointments">
-        <Link to="/patient/book" className="btn">
-          Book new
-        </Link>
+        {!upcoming && !list.loading && (
+          <Link to="/patient/book" className="btn">
+            Book an appointment
+          </Link>
+        )}
       </PageHeader>
 
       {message && (
@@ -63,70 +78,75 @@ export default function MyAppointments() {
           {message}
         </div>
       )}
-      <ErrorAlert errors={[...list.error, ...errors]} />
-
-      {rescheduling && (
-        <section className="panel">
-          <h2 className="panel-title">
-            Reschedule with {rescheduling.doctorName} (now {formatDate(rescheduling.start)},{" "}
-            {formatTime(rescheduling.start)})
-          </h2>
-          <SlotPicker
-            selected={selection}
-            onSelect={setSelection}
-            fixedDoctorId={rescheduling.doctorId}
-            refreshKey={refreshKey}
-          />
-          <div className="form-actions">
-            <button type="button" className="btn btn-secondary" onClick={() => setRescheduling(null)}>
-              Keep current time
-            </button>
-            <button type="button" className="btn" disabled={!selection || loading} onClick={handleReschedule}>
-              Move appointment
-            </button>
-          </div>
-        </section>
-      )}
+      <ErrorAlert errors={[...list.error, ...clinic.error, ...errors]} />
 
       <section className="panel">
         <h2 className="panel-title">Upcoming</h2>
-        {upcoming.length === 0 ? (
-          <p className="empty">Nothing booked. <Link to="/patient/book">Book an appointment</Link></p>
+        {list.loading && !list.data ? (
+          <p className="empty">Loading…</p>
+        ) : !upcoming ? (
+          <p className="empty">
+            Nothing booked. <Link to="/patient/book">Book an appointment</Link>
+          </p>
         ) : (
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>When</th>
-                  <th>Doctor</th>
-                  <th>Reason</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {upcoming.map((a) => (
-                  <tr key={a.id}>
-                    <td>
-                      <strong>{formatDate(a.start)}</strong>
-                      <div className="muted">{formatTime(a.start)}</div>
-                    </td>
-                    <td>{a.doctorName}</td>
-                    <td>{a.reason ?? "—"}</td>
-                    <td>
-                      <div className="row-actions">
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setRescheduling(a); setSelection(null); }}>
-                          Reschedule
-                        </button>
-                        <button type="button" className="btn btn-danger btn-sm" disabled={loading} onClick={() => handleCancel(a)}>
-                          Cancel
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <>
+            {clinic.info && (
+              <BookingWindowNotice
+                isOpen={isOpen}
+                opensAt={clinic.info.bookingOpensAt}
+                closesAt={clinic.info.bookingClosesAt}
+              />
+            )}
+            <div className="upcoming">
+              <div>
+                <div className="upcoming-when">
+                  {formatDate(upcoming.start)} · {formatTime(upcoming.start)}
+                </div>
+                <div className="muted">with {upcoming.doctorName}</div>
+                <p className="quote">{upcoming.reason}</p>
+              </div>
+              <div className="row-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={!isOpen || loading}
+                  onClick={() => {
+                    setRescheduling((r) => !r);
+                    setSelected(null);
+                  }}
+                >
+                  {rescheduling ? "Keep this time" : "Reschedule"}
+                </button>
+                <button type="button" className="btn btn-danger btn-sm" disabled={!isOpen || loading} onClick={handleCancel}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+
+            {rescheduling && (
+              <div className="reschedule">
+                <h3 className="section-title">Pick a new time</h3>
+                <ErrorAlert errors={slots.error} />
+                {slots.loading && !slots.data ? (
+                  <p className="empty">Loading…</p>
+                ) : (
+                  slots.data && (
+                    <SlotPicker data={slots.data} selected={selected} onSelect={setSelected} exclude={upcoming.start} />
+                  )
+                )}
+                <div className="form-actions">
+                  {selected && (
+                    <span className="muted">
+                      {formatDate(selected)} at {formatTime(selected)}
+                    </span>
+                  )}
+                  <button type="button" className="btn" disabled={!selected || loading || !isOpen} onClick={handleReschedule}>
+                    Move appointment
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </section>
 
@@ -139,6 +159,7 @@ export default function MyAppointments() {
                 <tr>
                   <th>When</th>
                   <th>Doctor</th>
+                  <th>Situation</th>
                   <th>Status</th>
                 </tr>
               </thead>
@@ -149,6 +170,7 @@ export default function MyAppointments() {
                       {formatDate(a.start)} <span className="muted">{formatTime(a.start)}</span>
                     </td>
                     <td>{a.doctorName}</td>
+                    <td className="cell-clip">{a.reason}</td>
                     <td>
                       <StatusBadge status={a.status} />
                     </td>

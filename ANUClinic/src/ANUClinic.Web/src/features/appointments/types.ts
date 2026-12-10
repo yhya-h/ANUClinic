@@ -1,8 +1,20 @@
 // Mirrors src/ANUClinic.Api/Features/Appointments/AppointmentDtos.cs
-export type AppointmentStatus = "Booked" | "Cancelled" | "Completed";
+export type AppointmentStatus = "Booked" | "Cancelled" | "Completed" | "NoShow";
 
-export type DoctorSummary = { id: string; fullName: string; specialty: string };
 export type Slot = { start: string; end: string };
+
+export type SlotDay = { date: string; slots: Slot[] };
+
+/** Free times for the current clinic week, merged across doctors. */
+export type BookingSlots = {
+  /** Whether booking, cancelling and rescheduling are allowed right now. */
+  isOpen: boolean;
+  opensAt: string; // "HH:mm"
+  closesAt: string;
+  from: string; // "yyyy-mm-dd"
+  to: string;
+  days: SlotDay[];
+};
 
 export type Appointment = {
   id: number;
@@ -13,13 +25,11 @@ export type Appointment = {
   start: string;
   end: string;
   status: AppointmentStatus;
-  reason: string | null;
+  /** The student's description of their situation. */
+  reason: string;
 };
 
 export type BookAppointmentRequest = {
-  doctorId: string;
   start: string;
-  reason?: string;
-  /** Staff only: book on behalf of a patient. */
-  patientId?: string;
+  reason: string;
 };

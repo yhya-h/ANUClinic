@@ -526,3 +526,260 @@
 .form-grid + .ac-alert {
   margin-top: 20px;
 }
+
+/* ---- booking redesign ---- */
+
+.badge-noshow {
+  background: #f6eedd;
+  color: #7a5414;
+}
+
+/* info banner, e.g. "Booking opens at 18:00" */
+.notice {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  background: #f6f1e4;
+  border: 1px solid #ebe0c5;
+  border-radius: 10px;
+  font-size: 14px;
+  color: #5c4a1e;
+}
+
+.callout {
+  border-left: 4px solid var(--primary);
+}
+
+.callout p {
+  margin: 0 0 8px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.panel-head .panel-title {
+  margin: 0;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.field-label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.field-static {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  font-weight: 600;
+}
+
+/* day tabs on the booking page */
+.day-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+}
+
+.day-tab {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 108px;
+  padding: 10px 14px;
+  background: #fff;
+  border: 1.5px solid var(--field-border);
+  border-radius: 10px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.day-tab:hover:not(:disabled) {
+  border-color: var(--primary);
+}
+
+.day-tab[aria-selected="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.day-tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.day-tab-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.day-tab-count {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+/* a student's upcoming appointment */
+.upcoming {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.upcoming-when {
+  font-family: "Plus Jakarta Sans", "DM Sans", sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.quote {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  background: var(--field-bg);
+  border-left: 3px solid var(--primary);
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+
+.reschedule {
+  margin-top: 20px;
+  padding-top: 4px;
+  border-top: 1px solid var(--divider);
+}
+
+.cell-clip {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* doctor: availability publisher */
+.week-label {
+  padding: 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.day-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.day-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--field-bg);
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.day-check:has(input:checked) {
+  background: var(--ok-bg);
+  border-color: var(--primary);
+}
+
+.day-check input {
+  accent-color: var(--primary);
+}
+
+.day-check.is-past {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.week-row.is-past {
+  opacity: 0.55;
+}
+
+.week-date {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.chip-count {
+  padding: 2px 8px;
+  background: var(--ok-bg);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--ok-text);
+}
+
+.chip-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* doctor: day view and patient page */
+.row-next td {
+  background: var(--ok-bg);
+}
+
+.next-tag {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 0 20px;
+}
+
+.profile-list {
+  grid-template-columns: 100px 1fr;
+}
+
+.flag {
+  font-weight: 600;
+  color: var(--error-text);
+}

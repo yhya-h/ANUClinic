@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import RequireAuth from "@/features/auth/RequireAuth";
-import { Roles, STAFF_ROLES } from "@/lib/roles";
+import { Roles } from "@/lib/roles";
 import AccountLayout from "@/layouts/AccountLayout";
 import AppLayout from "@/layouts/AppLayout";
 
@@ -16,7 +16,8 @@ import ChangePassword from "@/features/auth/pages/ChangePassword";
 import BookAppointment from "@/features/appointments/pages/BookAppointment";
 import MyAppointments from "@/features/appointments/pages/MyAppointments";
 import MyHistory from "@/features/records/pages/MyHistory";
-import PatientHistory from "@/features/records/pages/PatientHistory";
+import PatientChart from "@/features/records/pages/PatientChart";
+import HealthProfile from "@/features/profile/pages/HealthProfile";
 import ManageSchedule from "@/features/schedule/pages/ManageSchedule";
 import DayAppointments from "@/features/schedule/pages/DayAppointments";
 import Users from "@/features/admin/pages/Users";
@@ -48,18 +49,17 @@ export default function App() {
                 <Route path="patient/book" element={<BookAppointment />} />
                 <Route path="patient/appointments" element={<MyAppointments />} />
                 <Route path="patient/history" element={<MyHistory />} />
+                <Route path="patient/profile" element={<HealthProfile />} />
               </Route>
 
               <Route element={<RequireAuth roles={[Roles.Doctor]} />}>
                 <Route path="doctor/appointments" element={<DayAppointments />} />
                 <Route path="doctor/schedule" element={<ManageSchedule />} />
-                <Route path="doctor/patients/:patientId" element={<PatientHistory />} />
+                <Route path="doctor/patients/:patientId" element={<PatientChart />} />
               </Route>
 
-              <Route element={<RequireAuth roles={STAFF_ROLES} />}>
-                <Route path="admin/appointments" element={<AllAppointments />} />
-              </Route>
               <Route element={<RequireAuth roles={[Roles.Admin]} />}>
+                <Route path="admin/appointments" element={<AllAppointments />} />
                 <Route path="admin/users" element={<Users />} />
               </Route>
             </Route>

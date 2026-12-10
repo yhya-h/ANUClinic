@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { PlusSquareIcon } from "@/components/Icons";
 import { useAuth } from "@/features/auth/useAuth";
-import { Roles, STAFF_ROLES, homeFor, type Role } from "@/lib/roles";
+import { Roles, homeFor, type Role } from "@/lib/roles";
 import "@/styles/app.css";
 
 type NavItem = { to: string; label: string; roles: Role[] };
@@ -10,9 +10,10 @@ const NAV: NavItem[] = [
   { to: "/patient/book", label: "Book", roles: [Roles.Patient] },
   { to: "/patient/appointments", label: "My appointments", roles: [Roles.Patient] },
   { to: "/patient/history", label: "My history", roles: [Roles.Patient] },
+  { to: "/patient/profile", label: "Health profile", roles: [Roles.Patient] },
   { to: "/doctor/appointments", label: "Appointments", roles: [Roles.Doctor] },
-  { to: "/doctor/schedule", label: "Working hours", roles: [Roles.Doctor] },
-  { to: "/admin/appointments", label: "Appointments", roles: STAFF_ROLES },
+  { to: "/doctor/schedule", label: "Availability", roles: [Roles.Doctor] },
+  { to: "/admin/appointments", label: "Appointments", roles: [Roles.Admin] },
   { to: "/admin/users", label: "Users", roles: [Roles.Admin] },
 ];
 

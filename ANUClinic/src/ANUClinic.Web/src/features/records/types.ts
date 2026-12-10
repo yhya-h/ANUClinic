@@ -1,4 +1,7 @@
 // Mirrors src/ANUClinic.Api/Features/MedicalRecords/MedicalRecordDtos.cs
+import type { Appointment } from "@/features/appointments/types";
+import type { StudentProfile } from "@/features/profile/types";
+
 export type MedicalEntry = {
   id: number;
   appointmentId: number;
@@ -8,6 +11,7 @@ export type MedicalEntry = {
   visitDate: string;
   diagnosis: string;
   notes: string;
+  /** Treatment and prescription. */
   treatment: string;
 };
 
@@ -18,4 +22,14 @@ export type MedicalEntryInput = {
   treatment: string;
 };
 
-export type PatientHistory = { patientName: string; entries: MedicalEntry[] };
+/** Everything on the doctor's patient page. */
+export type PatientChart = {
+  patientId: string;
+  patientName: string;
+  email: string;
+  profile: StudentProfile | null;
+  /** Non-cancelled appointments with any doctor, newest first. */
+  appointments: Appointment[];
+  entries: MedicalEntry[];
+  noShowAfterMinutes: number;
+};

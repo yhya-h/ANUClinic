@@ -6,7 +6,7 @@ namespace ANUClinic.Api.Infrastructure.Persistence;
 
 public static class DbSeeder
 {
-    /// <summary>Creates the schema, the four roles, and (if configured) a first admin account.</summary>
+    /// <summary>Creates the schema, the roles, and (if configured) a first admin account.</summary>
     public static async Task InitializeAsync(IServiceProvider services, IConfiguration config)
     {
         using var scope = services.CreateScope();

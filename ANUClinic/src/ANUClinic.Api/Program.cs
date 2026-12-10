@@ -18,6 +18,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddClinicDatabase(builder.Configuration);
 builder.Services.AddClinicIdentity();
 builder.Services.AddScoped<IEmailSender, LogEmailSender>();
+builder.Services.AddClinicRules(builder.Configuration);
 builder.Services.AddScoped<SlotService>();
 
 var app = builder.Build();

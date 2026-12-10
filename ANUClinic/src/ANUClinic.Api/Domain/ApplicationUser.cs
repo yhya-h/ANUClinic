@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace ANUClinic.Api.Domain;
 
-/// <summary>Every person in the system (patient, doctor, receptionist, admin). The role decides what they can do.</summary>
+/// <summary>Every person in the system (patient, doctor, admin). The role decides what they can do.</summary>
 public class ApplicationUser : IdentityUser
 {
     public string FullName { get; set; } = string.Empty;
