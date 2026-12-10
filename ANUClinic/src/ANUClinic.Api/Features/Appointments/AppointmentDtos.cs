@@ -17,7 +17,13 @@ public record AppointmentDto(
     DateTime Start,
     DateTime End,
     AppointmentStatus Status,
-    string? Reason);
+    string? Reason)
+{
+    /// <summary>The appointment must have Doctor and Patient loaded (Include).</summary>
+    public static AppointmentDto From(Appointment a) => new(
+        a.Id, a.DoctorId, a.Doctor.FullName, a.PatientId, a.Patient.FullName,
+        a.Start, a.End, a.Status, a.Reason);
+}
 
 public class BookAppointmentRequest
 {

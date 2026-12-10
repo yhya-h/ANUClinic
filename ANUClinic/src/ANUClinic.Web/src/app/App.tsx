@@ -58,6 +58,8 @@ export default function App() {
 
               <Route element={<RequireAuth roles={STAFF_ROLES} />}>
                 <Route path="admin/appointments" element={<AllAppointments />} />
+              </Route>
+              <Route element={<RequireAuth roles={[Roles.Admin]} />}>
                 <Route path="admin/users" element={<Users />} />
               </Route>
             </Route>

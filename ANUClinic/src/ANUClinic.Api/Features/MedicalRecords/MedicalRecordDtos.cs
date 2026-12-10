@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ANUClinic.Api.Domain;
 
 namespace ANUClinic.Api.Features.MedicalRecords;
 
@@ -12,7 +13,15 @@ public record MedicalEntryDto(
     DateTime VisitDate,
     string Diagnosis,
     string Notes,
-    string Treatment);
+    string Treatment)
+{
+    /// <summary>The entry must have Appointment and Doctor loaded (Include).</summary>
+    public static MedicalEntryDto From(MedicalEntry e) => new(
+        e.Id, e.AppointmentId, e.PatientId, e.DoctorId, e.Doctor.FullName,
+        e.Appointment.Start, e.Diagnosis, e.Notes, e.Treatment);
+}
+
+public record PatientHistoryDto(string PatientName, IEnumerable<MedicalEntryDto> Entries);
 
 public class MedicalEntryRequest
 {

@@ -9,6 +9,8 @@ export type ManagedUser = {
   isActive: boolean;
 };
 
+export type PatientOption = { id: string; fullName: string; email: string };
+
 export type CreateUserInput = {
   fullName: string;
   email: string;

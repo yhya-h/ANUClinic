@@ -1,8 +1,11 @@
 import { api } from "@/lib/api";
 import type { Appointment } from "@/features/appointments/types";
-import type { CreateUserInput, ManagedUser, UpdateUserInput } from "./types";
+import type { CreateUserInput, ManagedUser, PatientOption, UpdateUserInput } from "./types";
 
 export const listUsers = () => api<ManagedUser[]>("/admin/users");
+
+/** Staff (admin + receptionist): active patients, for booking on their behalf. */
+export const listPatients = () => api<PatientOption[]>("/admin/patients");
 
 export const createUser = (body: CreateUserInput) => api<ManagedUser>("/admin/users", { method: "POST", body });
 

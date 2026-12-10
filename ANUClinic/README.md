@@ -63,14 +63,24 @@ Emails (confirm, reset) are only logged, and in Development the API echoes the l
 | Module | API | Client |
 | --- | --- | --- |
 | Authentication + roles | done | done |
-| Appointment booking | stubs (501) | api/types + placeholder pages |
-| Doctor schedule | stubs (501) | api/types + placeholder pages |
-| Medical records | stubs (501) | api/types + placeholder pages |
-| Admin / receptionist | stubs (501) | api/types + placeholder pages |
+| Appointment booking (slots, book, cancel, reschedule) | done | done (patients and staff) |
+| Doctor schedule (working hours, day view) | done | done |
+| Medical records | done | done (doctor writes, patient reads) |
+| Admin / receptionist (users, clinic appointments) | done | done |
 
-Each stub controller action has a `TODO` comment describing what it should do and which FR it covers. Client placeholder pages (`PagePlaceholder`) say the same.
+Not built (out of scope in the SRS): reminders, telemedicine, analytics, integrations.
 
-Suggested order: working hours (Schedule) -> slots + booking (Appointments) -> medical entries -> admin users.
+### Rules the API enforces
+
+- Slots are computed from weekly working-hours blocks, never stored. Past slots and taken slots are hidden.
+- A unique database index stops two active bookings for the same doctor and start time; a lost race returns 409.
+- A patient cannot hold two overlapping appointments.
+- Cancelling keeps the row (status `Cancelled`), so history stays intact.
+- A doctor can record a visit on or after its day, which marks it `Completed`.
+- A doctor can read the history of patients who have a non-cancelled appointment with them.
+- Only an admin can list, create or deactivate users (receptionists get a patients-only list for booking); nobody can deactivate themselves.
+
+Times are clinic wall-clock time (no time zone). The server's local time is the clinic's time.
 
 ## Client commands
 

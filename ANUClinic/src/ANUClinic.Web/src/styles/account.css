@@ -140,6 +140,12 @@
   color: var(--placeholder);
 }
 
+/* Edge/IE draws its own reveal and clear buttons; the PasswordField has its own toggle */
+.ac-input input::-ms-reveal,
+.ac-input input::-ms-clear {
+  display: none;
+}
+
 .ac-input input:focus {
   background: #fff;
   border-color: var(--primary);

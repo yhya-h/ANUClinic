@@ -6,6 +6,9 @@ namespace ANUClinic.Api.Features.Admin;
 // Mirrors src/ANUClinic.Web/src/features/admin/types.ts
 public record UserDto(string Id, string Email, string FullName, IList<string> Roles, bool IsActive);
 
+/// <summary>Minimal patient info for staff who book on behalf of patients.</summary>
+public record PatientOptionDto(string Id, string FullName, string Email);
+
 public class CreateUserRequest
 {
     [Required, StringLength(100)]

@@ -17,3 +17,5 @@ export type MedicalEntryInput = {
   notes: string;
   treatment: string;
 };
+
+export type PatientHistory = { patientName: string; entries: MedicalEntry[] };

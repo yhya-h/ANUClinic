@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ANUClinic.Api.Features.Appointments;
 using ANUClinic.Api.Infrastructure.Email;
 using ANUClinic.Api.Infrastructure.Extensions;
 using ANUClinic.Api.Infrastructure.Persistence;
@@ -17,6 +18,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddClinicDatabase(builder.Configuration);
 builder.Services.AddClinicIdentity();
 builder.Services.AddScoped<IEmailSender, LogEmailSender>();
+builder.Services.AddScoped<SlotService>();
 
 var app = builder.Build();
 

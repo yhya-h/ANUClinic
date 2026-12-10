@@ -1,6 +1,7 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { PlusSquareIcon } from "@/components/Icons";
 import { useAuth } from "@/features/auth/useAuth";
-import { Roles, STAFF_ROLES, type Role } from "@/lib/roles";
+import { Roles, STAFF_ROLES, homeFor, type Role } from "@/lib/roles";
 import "@/styles/app.css";
 
 type NavItem = { to: string; label: string; roles: Role[] };
@@ -12,7 +13,7 @@ const NAV: NavItem[] = [
   { to: "/doctor/appointments", label: "Appointments", roles: [Roles.Doctor] },
   { to: "/doctor/schedule", label: "Working hours", roles: [Roles.Doctor] },
   { to: "/admin/appointments", label: "Appointments", roles: STAFF_ROLES },
-  { to: "/admin/users", label: "Users", roles: STAFF_ROLES },
+  { to: "/admin/users", label: "Users", roles: [Roles.Admin] },
 ];
 
 export default function AppLayout() {
@@ -28,21 +29,32 @@ export default function AppLayout() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <strong>ANU Clinic</strong>
-        <nav>
-          {items.map((n) => (
-            <NavLink key={n.to} to={n.to}>
-              {n.label}
-            </NavLink>
-          ))}
-        </nav>
-        <span className="app-user">
-          {user?.fullName}
-          <NavLink to="/change-password">Password</NavLink>
-          <button type="button" onClick={handleLogout}>
-            Sign out
-          </button>
-        </span>
+        <div className="app-header-inner">
+          <Link to={homeFor(user?.roles ?? [])} className="app-brand">
+            <span className="ac-logo">
+              <PlusSquareIcon size={20} />
+            </span>
+            <span className="ac-pill">ANU Clinic</span>
+          </Link>
+
+          <nav className="app-nav">
+            {items.map((n) => (
+              <NavLink key={n.to} to={n.to}>
+                {n.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="app-user">
+            <span className="app-user-name">{user?.fullName}</span>
+            <Link to="/change-password" className="app-user-link">
+              Password
+            </Link>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
+              Sign out
+            </button>
+          </div>
+        </div>
       </header>
       <main className="app-main">
         <Outlet />
