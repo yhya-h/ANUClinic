@@ -1,3 +1,4 @@
+using System.Globalization;
 using ANUClinic.Api.Domain;
 using ANUClinic.Api.Features.Appointments;
 using ANUClinic.Api.Features.Profile;
@@ -69,20 +70,50 @@ public class MedicalRecordsController(AppDbContext db, ClinicClock clock) : Cont
         return Ok(StudentProfileDto.From(profile, clock.Today));
     }
 
-    /// <summary>Create or update the record and prescription for one appointment (FR9) and mark the visit completed.</summary>
+    /// <summary>
+    /// One visit and its record, for the "Visit record" page. Admins can open any visit; a doctor can open
+    /// visits of students they see (the same rule as the patient page) but only edit their own, during the slot.
+    /// </summary>
+    [HttpGet("visits/{appointmentId:int}")]
+    [Authorize(Roles = Roles.DoctorOrAdmin)]
+    public async Task<IActionResult> Visit(int appointmentId)
+    {
+        var appointment = await db.Appointments
+            .Include(a => a.Doctor)
+            .Include(a => a.Patient)
+            .FirstOrDefaultAsync(a => a.Id == appointmentId);
+        if (appointment is null || !await CanViewAsync(appointment)) return NotFound();
+
+        var entry = await db.MedicalEntries
+            .Include(e => e.Appointment)
+            .Include(e => e.Doctor)
+            .FirstOrDefaultAsync(e => e.AppointmentId == appointment.Id);
+
+        var reason = WhyReadOnly(appointment);
+        return Ok(new VisitRecordDto(
+            AppointmentDto.From(appointment),
+            entry is null ? null : MedicalEntryDto.From(entry),
+            reason is null,
+            reason));
+    }
+
+    /// <summary>
+    /// Create or update the diagnosis, notes and prescription for one appointment (FR9). Doctors: their own visits,
+    /// during the slot only. Admins: any visit, any time. Refused for cancelled and no-show visits.
+    /// A booked visit becomes Completed.
+    /// </summary>
     [HttpPut]
-    [Authorize(Roles = Roles.Doctor)]
+    [Authorize(Roles = Roles.DoctorOrAdmin)]
     public async Task<IActionResult> Save(MedicalEntryRequest model)
     {
-        var me = User.GetUserId();
         var appointment = await db.Appointments
-            .FirstOrDefaultAsync(a => a.Id == model.AppointmentId && a.DoctorId == me);
-        if (appointment is null) return NotFound();
+            .Include(a => a.Doctor)
+            .FirstOrDefaultAsync(a => a.Id == model.AppointmentId);
+        if (appointment is null || !await CanViewAsync(appointment)) return NotFound();
 
-        if (appointment.Status == AppointmentStatus.Cancelled)
-            return Problem(detail: "This appointment was cancelled.", statusCode: 400);
-        if (DateOnly.FromDateTime(appointment.Start) > clock.Today)
-            return Problem(detail: "You can only record a visit on or after its day.", statusCode: 400);
+        var reason = WhyReadOnly(appointment);
+        if (reason is not null)
+            return Problem(detail: reason, statusCode: 400);
 
         var entry = await db.MedicalEntries.FirstOrDefaultAsync(e => e.AppointmentId == appointment.Id);
         if (entry is null)
@@ -91,6 +122,7 @@ public class MedicalRecordsController(AppDbContext db, ClinicClock clock) : Cont
             {
                 AppointmentId = appointment.Id,
                 PatientId = appointment.PatientId,
+                // The record belongs to the visit's doctor, even when an admin types it in.
                 DoctorId = appointment.DoctorId,
             };
             db.MedicalEntries.Add(entry);
@@ -103,8 +135,8 @@ public class MedicalRecordsController(AppDbContext db, ClinicClock clock) : Cont
         entry.Diagnosis = model.Diagnosis.Trim();
         entry.Notes = model.Notes.Trim();
         entry.Treatment = model.Treatment.Trim();
-        // Recording a visit means the student came, so this also undoes a no-show marked by mistake.
-        appointment.Status = AppointmentStatus.Completed;
+        if (appointment.Status == AppointmentStatus.Booked)
+            appointment.Status = AppointmentStatus.Completed;
 
         await db.SaveChangesAsync();
 
@@ -113,6 +145,38 @@ public class MedicalRecordsController(AppDbContext db, ClinicClock clock) : Cont
             .Include(e => e.Doctor)
             .FirstAsync(e => e.Id == entry.Id);
         return Ok(MedicalEntryDto.From(saved));
+    }
+
+    /// <summary>Admins see every visit; a doctor sees their own visits and those of students they see.</summary>
+    private async Task<bool> CanViewAsync(Appointment appointment)
+    {
+        if (User.IsInRole(Roles.Admin)) return true;
+        return appointment.DoctorId == User.GetUserId() || await IsMyPatientAsync(appointment.PatientId);
+    }
+
+    /// <summary>
+    /// Why the signed-in user can't add or edit this visit's record right now, or null if they can.
+    /// Admins can edit at any time. A doctor can edit their own visit only during its slot (start to end, clinic time).
+    /// Nobody can edit a cancelled or no-show visit.
+    /// </summary>
+    private string? WhyReadOnly(Appointment appointment)
+    {
+        if (appointment.Status == AppointmentStatus.Cancelled)
+            return "This appointment was cancelled.";
+        if (appointment.Status == AppointmentStatus.NoShow)
+            return "The student was marked as a no-show.";
+        if (User.IsInRole(Roles.Admin))
+            return null;
+        if (appointment.DoctorId != User.GetUserId())
+            return $"Only {appointment.Doctor.FullName} or an admin can edit this visit's record.";
+
+        var c = CultureInfo.InvariantCulture;
+        var slot = $"{appointment.Start.ToString("ddd d MMM, HH:mm", c)}–{appointment.End.ToString("HH:mm", c)}";
+        if (clock.Now < appointment.Start)
+            return $"You can edit this record during the visit ({slot}).";
+        if (clock.Now >= appointment.End)
+            return $"The visit ended at {appointment.End.ToString("HH:mm", c)}";
+        return null;
     }
 
     private Task<bool> IsMyPatientAsync(string patientId)

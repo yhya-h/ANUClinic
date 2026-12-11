@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import ErrorAlert from "@/components/ErrorAlert";
 import PageHeader from "@/components/PageHeader";
 import StatusBadge from "@/components/StatusBadge";
+import VisitRecordButton from "@/components/VisitRecordButton";
 import type { Appointment } from "@/features/appointments/types";
 import { useClinic } from "@/features/clinic/useClinic";
 import { updatePatientDetails } from "@/features/profile/api";
@@ -11,10 +12,10 @@ import type { StudentProfile } from "@/features/profile/types";
 import { markNoShow } from "@/features/schedule/api";
 import { useFetch } from "@/hooks/useFetch";
 import { useSubmit } from "@/hooks/useSubmit";
-import { addMinutesToTime, formatDate, formatTime, toISODate } from "@/lib/dates";
+import { addMinutesToTime, formatDate, formatTime } from "@/lib/dates";
+import EntryForm from "../components/EntryForm";
 import EntryList from "../components/EntryList";
-import { patientChart, saveEntry } from "../api";
-import type { MedicalEntry } from "../types";
+import { patientChart } from "../api";
 
 /**
  * The doctor's page for one student: this visit (situation, no-show), health profile,
@@ -30,8 +31,10 @@ export default function PatientChart() {
   const data = chart.data;
   const visit = data?.appointments.find((a) => a.id === appointmentId);
   const existing = data?.entries.find((e) => e.appointmentId === appointmentId);
-  const today = clinic.info?.today ?? toISODate(clinic.now());
-  const canRecord = visit && visit.start.slice(0, 10) <= today;
+  // Same rule as the API for doctors: only during the slot, never for cancelled or no-show visits.
+  const now = clinic.now();
+  const recordable = visit && visit.status !== "Cancelled" && visit.status !== "NoShow";
+  const inSlot = visit && now >= new Date(visit.start) && now < new Date(visit.end);
 
   return (
     <>
@@ -71,8 +74,18 @@ export default function PatientChart() {
             <ProfilePanel key={data.profile?.updatedAt ?? "none"} patientId={patientId} profile={data.profile} onSaved={chart.reload} />
           </div>
 
-          {visit && canRecord && visit.status !== "Cancelled" && (
+          {visit && recordable && inSlot && (
             <EntryForm key={visit.id} appointmentId={visit.id} existing={existing} onSaved={chart.reload} />
+          )}
+          {visit && recordable && !inSlot && (
+            <section className="panel">
+              <h2 className="panel-title">Record and prescription</h2>
+              <p className="muted">
+                {now < new Date(visit.start)
+                  ? `You can write the record during the visit, ${formatTime(visit.start)}–${formatTime(visit.end)}.`
+                  : "The visit has ended, so the record is read-only. An admin can still change it."}
+              </p>
+            </section>
           )}
 
           <section className="panel">
@@ -91,6 +104,7 @@ export default function PatientChart() {
                       <th>Doctor</th>
                       <th>Situation</th>
                       <th>Status</th>
+                      <th />
                     </tr>
                   </thead>
                   <tbody>
@@ -105,6 +119,11 @@ export default function PatientChart() {
                         </td>
                         <td>
                           <StatusBadge status={a.status} />
+                        </td>
+                        <td>
+                          <div className="row-actions">
+                            <VisitRecordButton appointment={a} />
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -159,7 +178,7 @@ function VisitPanel({ visit, noShowAfterMinutes, now, onChanged }: VisitProps) {
       )}
       {visit.status === "NoShow" && (
         <p className="muted">
-          Marked as a no-show. If the student turns up after all, saving a record below marks the visit completed.
+          Marked as a no-show, so no record or prescription can be added for this visit.
         </p>
       )}
     </section>
@@ -237,62 +256,6 @@ function ProfilePanel({ patientId, profile, onSaved }: ProfileProps) {
           </div>
         </>
       )}
-    </form>
-  );
-}
-
-type FormProps = { appointmentId: number; existing?: MedicalEntry; onSaved: () => void };
-
-function EntryForm({ appointmentId, existing, onSaved }: FormProps) {
-  const [diagnosis, setDiagnosis] = useState(existing?.diagnosis ?? "");
-  const [notes, setNotes] = useState(existing?.notes ?? "");
-  const [treatment, setTreatment] = useState(existing?.treatment ?? "");
-  const [saved, setSaved] = useState(false);
-  const { errors, loading, submit } = useSubmit();
-
-  async function handleSubmit(e: SubmitEvent) {
-    e.preventDefault();
-    setSaved(false);
-    await submit(async () => {
-      await saveEntry({ appointmentId, diagnosis, notes, treatment });
-      setSaved(true);
-      onSaved();
-    });
-  }
-
-  return (
-    <form className="panel" onSubmit={handleSubmit}>
-      <h2 className="panel-title">{existing ? "Edit this visit's record" : "Record and prescription"}</h2>
-      <div className="field">
-        <label htmlFor="diagnosis">Diagnosis</label>
-        <input id="diagnosis" value={diagnosis} maxLength={500} onChange={(e) => setDiagnosis(e.target.value)} required />
-      </div>
-      <div className="field" style={{ marginTop: 14 }}>
-        <label htmlFor="notes">Notes</label>
-        <textarea id="notes" rows={4} maxLength={4000} value={notes} onChange={(e) => setNotes(e.target.value)} />
-      </div>
-      <div className="field" style={{ marginTop: 14 }}>
-        <label htmlFor="treatment">Prescription and treatment</label>
-        <textarea
-          id="treatment"
-          rows={4}
-          maxLength={2000}
-          value={treatment}
-          placeholder="Medicine, dose, how often, for how long"
-          onChange={(e) => setTreatment(e.target.value)}
-        />
-      </div>
-      <ErrorAlert errors={errors} />
-      {saved && (
-        <div className="ac-alert ac-alert-ok" role="status">
-          Saved. The visit is marked completed.
-        </div>
-      )}
-      <div className="form-actions">
-        <button type="submit" className="btn" disabled={loading}>
-          {loading ? "Saving…" : "Save record"}
-        </button>
-      </div>
     </form>
   );
 }

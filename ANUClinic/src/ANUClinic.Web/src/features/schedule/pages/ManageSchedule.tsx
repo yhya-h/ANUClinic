@@ -54,8 +54,8 @@ export default function ManageSchedule() {
   }
 
   async function handleSubmit(e: SubmitEvent) {
-    e.preventDefault();
-    setMessage(null);
+    e.preventDefault();//dont reload the page by default
+    setMessage(null); // clear any previous message
     const hours = { startTime: start, endTime: end, slotMinutes: Number(slot) };
     await submit(async () => {
       if (editing) {

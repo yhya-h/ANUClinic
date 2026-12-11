@@ -17,6 +17,7 @@ import BookAppointment from "@/features/appointments/pages/BookAppointment";
 import MyAppointments from "@/features/appointments/pages/MyAppointments";
 import MyHistory from "@/features/records/pages/MyHistory";
 import PatientChart from "@/features/records/pages/PatientChart";
+import VisitRecord from "@/features/records/pages/VisitRecord";
 import HealthProfile from "@/features/profile/pages/HealthProfile";
 import ManageSchedule from "@/features/schedule/pages/ManageSchedule";
 import DayAppointments from "@/features/schedule/pages/DayAppointments";
@@ -56,6 +57,11 @@ export default function App() {
                 <Route path="doctor/appointments" element={<DayAppointments />} />
                 <Route path="doctor/schedule" element={<ManageSchedule />} />
                 <Route path="doctor/patients/:patientId" element={<PatientChart />} />
+              </Route>
+
+              {/* Visit record and prescription: opened from any appointment list */}
+              <Route element={<RequireAuth roles={[Roles.Doctor, Roles.Admin]} />}>
+                <Route path="visits/:appointmentId" element={<VisitRecord />} />
               </Route>
 
               <Route element={<RequireAuth roles={[Roles.Admin]} />}>

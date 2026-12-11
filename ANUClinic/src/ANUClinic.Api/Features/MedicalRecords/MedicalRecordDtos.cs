@@ -33,6 +33,16 @@ public record PatientChartDto(
     IEnumerable<MedicalEntryDto> Entries,
     int NoShowAfterMinutes);
 
+/// <summary>
+/// One visit and its record, for the "Visit record" page that doctors and admins open from any appointment list.
+/// ReadOnlyReason says why CanEdit is false (cancelled, no-show, another doctor's visit, or a doctor outside the slot).
+/// </summary>
+public record VisitRecordDto(
+    AppointmentDto Appointment,
+    MedicalEntryDto? Entry,
+    bool CanEdit,
+    string? ReadOnlyReason);
+
 public class MedicalEntryRequest
 {
     [Required]

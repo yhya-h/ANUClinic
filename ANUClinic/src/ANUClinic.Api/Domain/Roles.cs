@@ -10,6 +10,7 @@ public static class Roles
     // [Authorize(Roles = ...)] takes a comma-separated string of allowed roles.
     public const string PatientOrDoctor = Patient + "," + Doctor;
     public const string PatientOrAdmin = Patient + "," + Admin;
+    public const string DoctorOrAdmin = Doctor + "," + Admin;
 
     public static readonly string[] All = [Patient, Doctor, Admin];
 }

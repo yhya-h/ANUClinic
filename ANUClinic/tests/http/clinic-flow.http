@@ -382,6 +382,12 @@ Content-Type: application/json
 
 ?? status == 400
 
+### Visit record page for student 1's visit: opens, but read-only until the visit's day
+GET {{host}}/api/records/visits/{{book1.id}}
+
+?? status == 200
+?? body canEdit == false
+
 ### NO: removing hours that still have booked students
 DELETE {{host}}/api/schedule/availability/{{ book1.doctorName === 'Dr. Adham Saleh' ? publishA[0].id : publishB[0].id }}
 
@@ -421,6 +427,24 @@ POST {{host}}/api/appointments/{{book2.id}}/cancel
 POST {{host}}/api/appointments/{{book2.id}}/cancel
 
 ?? status == 400
+
+### Admin opens any visit's record page
+GET {{host}}/api/records/visits/{{book1.id}}
+
+?? status == 200
+
+### NO: a record for a cancelled visit
+PUT {{host}}/api/records
+Content-Type: application/json
+
+{ "appointmentId": {{book2.id}}, "diagnosis": "Pharyngitis", "notes": "", "treatment": "" }
+
+?? status == 400
+
+### NO: a visit that doesn't exist
+GET {{host}}/api/records/visits/999999
+
+?? status == 404
 
 #################### Student 1 cancels ####################
 

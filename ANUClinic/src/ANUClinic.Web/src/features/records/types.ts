@@ -33,3 +33,12 @@ export type PatientChart = {
   entries: MedicalEntry[];
   noShowAfterMinutes: number;
 };
+
+/** One visit and its record, for the "Visit record" page (doctors and admins). */
+export type VisitRecord = {
+  appointment: Appointment;
+  entry: MedicalEntry | null;
+  canEdit: boolean;
+  /** Why canEdit is false: cancelled, no-show, another doctor's visit, or a doctor outside the slot. */
+  readOnlyReason: string | null;
+};

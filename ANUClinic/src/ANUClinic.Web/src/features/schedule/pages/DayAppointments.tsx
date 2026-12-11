@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import ErrorAlert from "@/components/ErrorAlert";
 import PageHeader from "@/components/PageHeader";
 import StatusBadge from "@/components/StatusBadge";
+import VisitRecordButton from "@/components/VisitRecordButton";
 import { useClinic } from "@/features/clinic/useClinic";
 import { useFetch } from "@/hooks/useFetch";
 import { addDays, formatDate, formatTime, toISODate } from "@/lib/dates";
@@ -73,6 +74,7 @@ export default function DayAppointments() {
                     </td>
                     <td>
                       <div className="row-actions">
+                        <VisitRecordButton appointment={a} />
                         <Link to={`/doctor/patients/${a.patientId}?appointment=${a.id}`} className="btn btn-sm">
                           Open
                         </Link>

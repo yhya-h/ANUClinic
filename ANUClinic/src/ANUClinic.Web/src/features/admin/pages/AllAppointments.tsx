@@ -2,6 +2,7 @@ import { useState } from "react";
 import ErrorAlert from "@/components/ErrorAlert";
 import PageHeader from "@/components/PageHeader";
 import StatusBadge from "@/components/StatusBadge";
+import VisitRecordButton from "@/components/VisitRecordButton";
 import { cancelAppointment } from "@/features/appointments/api";
 import type { Appointment } from "@/features/appointments/types";
 import { useFetch } from "@/hooks/useFetch";
@@ -93,6 +94,7 @@ export default function AllAppointments() {
                     </td>
                     <td>
                       <div className="row-actions">
+                        <VisitRecordButton appointment={a} />
                         {a.status === "Booked" && isFuture(a.start) && (
                           <button
                             type="button"
