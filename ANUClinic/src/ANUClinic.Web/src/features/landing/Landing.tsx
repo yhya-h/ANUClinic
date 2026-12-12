@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { ClinicSidebar } from "@/features/auth/components/ClinicSidebar";
 import "./landing.css";
 
 const stats = [
@@ -9,37 +10,43 @@ const stats = [
 
 export default function Landing() {
   return (
-    <main className="landing">
-      <section className="landing-card">
-      <span className="landing-badge">
-        <img src="/badge-plus.svg" alt="" width={14} height={14} />
-        Solo Practice · Direct Consultation
-      </span>
+    <div className="ac-auth-wrapper">
+      <div className="ac-split-card">
+        <ClinicSidebar />
 
-        <h1 className="landing-title">Welcome to ANU Clinic</h1>
-        <p className="landing-subtitle">
-          Personalized, direct care with our dedicated practitioner.
-        </p>
+        <div className="ac-form-pane">
+          <section className="landing-card">
+            <span className="landing-badge">
+              <img src="/badge-plus.svg" alt="" width={14} height={14} />
+              Solo Practice · Direct Consultation
+            </span>
 
-        <dl className="landing-stats">
-          {stats.map((s) => (
-            <div key={s.label}>
-              <dt>{s.label}</dt>
-              <dd>{s.value}</dd>
-            </div>
-          ))}
-        </dl>
+            <h1 className="landing-title">Welcome to ANU Clinic</h1>
+            <p className="landing-subtitle">
+              Personalized, direct care with our dedicated practitioner.
+            </p>
 
-        <Link to="/patient/book" className="landing-button">
-          Book an appointment
-          <img src="/calendar.svg" alt="" width={16} height={16} />
-        </Link>
+            <dl className="landing-stats">
+              {stats.map((s) => (
+                <div key={s.label}>
+                  <dt>{s.label}</dt>
+                  <dd>{s.value}</dd>
+                </div>
+              ))}
+            </dl>
 
-        <p className="landing-footer">
-          Already have an appointment?{" "}
-          <Link to="/login">Sign in</Link>
-        </p>
-      </section>
-    </main>
+            <Link to="/patient/book" className="landing-button">
+              Book an appointment
+              <img src="/calendar.svg" alt="" width={16} height={16} />
+            </Link>
+
+            <p className="landing-footer">
+              Already have an appointment?{" "}
+              <Link to="/login">Sign in</Link>
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
   );
 }

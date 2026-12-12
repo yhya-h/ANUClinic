@@ -140,12 +140,6 @@
   color: var(--placeholder);
 }
 
-/* Edge/IE draws its own reveal and clear buttons; the PasswordField has its own toggle */
-.ac-input input::-ms-reveal,
-.ac-input input::-ms-clear {
-  display: none;
-}
-
 .ac-input input:focus {
   background: #fff;
   border-color: var(--primary);
@@ -319,4 +313,136 @@
 .ac-linkbtn:disabled {
   opacity: 0.7;
   cursor: default;
+}
+
+.ac-auth-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.ac-split-card {
+  display: grid;
+  grid-template-columns: minmax(300px, 420px) minmax(360px, 520px);
+  border-radius: 20px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+}
+
+.ac-sidebar-green {
+  background: linear-gradient(160deg, #27583b 0%, #163824 100%);
+  color: #ffffff;
+  padding: 36px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.ac-clinic-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 28px;
+}
+
+.ac-clinic-badge-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.ac-sidebar-title {
+  margin: 0 0 14px;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.ac-sidebar-desc {
+  margin: 0 0 24px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.ac-sidebar-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ac-sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.ac-check-circle {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+}
+
+.ac-sidebar-footer {
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.ac-form-pane {
+  padding: 28px 36px;
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+}
+
+.ac-form-pane > * {
+  width: 100%;
+  box-shadow: none !important;
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  max-width: none !important;
+}
+
+@media (max-width: 820px) {
+  .ac-split-card {
+    grid-template-columns: 1fr;
+  }
+
+  .ac-form-pane {
+    padding: 24px 20px;
+  }
 }
