@@ -1,12 +1,13 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { PlusSquareIcon } from "@/components/Icons";
 import { useAuth } from "@/features/auth/useAuth";
-import { Roles, homeFor, type Role } from "@/lib/roles";
+import { Roles, type Role } from "@/lib/roles";
 import "@/styles/app.css";
 
 type NavItem = { to: string; label: string; roles: Role[] };
 
 const NAV: NavItem[] = [
+  { to: "/home", label: "Home", roles: [Roles.Patient, Roles.Doctor, Roles.Admin] },
   { to: "/patient/book", label: "Book", roles: [Roles.Patient] },
   { to: "/patient/appointments", label: "My appointments", roles: [Roles.Patient] },
   { to: "/patient/history", label: "My history", roles: [Roles.Patient] },
@@ -31,7 +32,7 @@ export default function AppLayout() {
     <div className="app-shell">
       <header className="app-header">
         <div className="app-header-inner">
-          <Link to={homeFor(user?.roles ?? [])} className="app-brand">
+          <Link to="/home" className="app-brand" title="Home">
             <span className="ac-logo">
               <PlusSquareIcon size={20} />
             </span>

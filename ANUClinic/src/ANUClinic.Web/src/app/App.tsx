@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import RequireAuth from "@/features/auth/RequireAuth";
 import { Roles } from "@/lib/roles";
@@ -23,6 +24,10 @@ import ManageSchedule from "@/features/schedule/pages/ManageSchedule";
 import DayAppointments from "@/features/schedule/pages/DayAppointments";
 import Users from "@/features/admin/pages/Users";
 import AllAppointments from "@/features/admin/pages/AllAppointments";
+import NotFound from "@/features/errors/pages/NotFound";
+
+// Lazy-loaded: only fetched the first time someone opens Home.
+const Home = lazy(() => import("@/features/home/pages/Home"));
 
 export default function App() {
   return (
@@ -46,6 +51,16 @@ export default function App() {
           {/* Signed-in app, grouped by role */}
           <Route element={<RequireAuth />}>
             <Route element={<AppLayout />}>
+              {/* Home: logo link and landing page for every role (tips for students, dashboard for staff) */}
+              <Route
+                path="home"
+                element={
+                  <Suspense fallback={<p className="muted">Loading…</p>}>
+                    <Home />
+                  </Suspense>
+                }
+              />
+
               <Route element={<RequireAuth roles={[Roles.Patient]} />}>
                 <Route path="patient/book" element={<BookAppointment />} />
                 <Route path="patient/appointments" element={<MyAppointments />} />
@@ -71,7 +86,7 @@ export default function App() {
             </Route>
           </Route>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

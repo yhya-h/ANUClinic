@@ -7,9 +7,7 @@ export const Roles = {
 
 export type Role = (typeof Roles)[keyof typeof Roles];
 
-/** Where each role lands after signing in. */
+/** Where everyone lands after signing in: Home shows the tips for students and today's dashboard for doctors and admins. */
 export function homeFor(roles: Role[]): string {
-  if (roles.includes(Roles.Admin)) return "/admin/appointments";
-  if (roles.includes(Roles.Doctor)) return "/doctor/appointments";
-  return "/patient/appointments";
+  return roles.length ? "/home" : "/"; // an account with no role has no app pages
 }

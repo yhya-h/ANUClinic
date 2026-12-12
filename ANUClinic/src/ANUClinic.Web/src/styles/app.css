@@ -783,3 +783,141 @@
   font-weight: 600;
   color: var(--error-text);
 }
+
+/* Home page: finals-week tips */
+.tips-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 0 20px;
+}
+
+.tip-list {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.tip-list li + li {
+  margin-top: 6px;
+}
+
+.tip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 18px 0 0;
+  font-size: 13px;
+}
+
+.tip-urgent {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  font-size: 13px;
+  background: var(--error-bg);
+  color: var(--error-text);
+  border-radius: 8px;
+}
+
+/* Home for doctors and admins: today's dashboard */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.stat {
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--primary);
+}
+
+.stat-label {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.stat-warn .stat-value {
+  color: var(--error-text);
+}
+
+.next-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 24px;
+}
+
+.next-when {
+  min-width: 140px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.next-when .muted {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.next-who {
+  flex: 1;
+  min-width: 200px;
+}
+
+.next-reason {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.tips-fold {
+  margin-top: 8px;
+}
+
+.tips-fold > summary {
+  margin-bottom: 16px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+/* 404 and no-access */
+.error-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.error-card {
+  max-width: 480px;
+  margin: 40px auto;
+  text-align: center;
+}
+
+.error-card .page-title {
+  margin-bottom: 8px;
+}
+
+.error-card .muted {
+  margin: 0 0 20px;
+}
+
+.error-code {
+  margin: 0 0 4px;
+  font-size: 40px;
+  font-weight: 700;
+  color: var(--primary);
+}
