@@ -19,10 +19,14 @@ export default function EntryForm({ appointmentId, existing, onSaved }: Props) {
     setSaved(false);
     await submit(async () => {
       await saveEntry({ appointmentId, diagnosis, notes, treatment });
+      setDiagnosis("");
+      setNotes("");
+      setTreatment("");
       setSaved(true);
       onSaved();
     });
   }
+
 
   return (
     <form className="panel" onSubmit={handleSubmit}>
