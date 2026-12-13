@@ -321,6 +321,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
+  background: #f4f3ee url("/background.jpg") center / cover;
 }
 
 .ac-split-card {
@@ -427,7 +428,7 @@
   background: #ffffff;
 }
 
-.ac-form-pane > * {
+.ac-form-pane > .ac-card {
   width: 100%;
   box-shadow: none !important;
   border: none !important;

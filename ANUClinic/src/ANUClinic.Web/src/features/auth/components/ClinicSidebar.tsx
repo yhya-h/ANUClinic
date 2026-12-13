@@ -2,7 +2,7 @@ export const SIDEBAR_CONTENT = {
   badge: "ANU CLINIC",
   title: "Your health,\ncared for in one place.",
   description:
-    "Create your account to book clinic visits, view your medical records, and stay connected with your healthcare team.",
+    "Book clinic visits, view your medical records, and stay connected with your healthcare team.",
   footer: "ANU Clinic • Medical Portal",
 };
 
